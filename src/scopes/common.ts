@@ -78,7 +78,7 @@ export function auditPages(cfg: AppConfig, model: AppModel | undefined): AuditPa
 export function sessionFile(ctx: ScopeContext, role?: string): string | undefined {
   if (!role) return undefined;
   const f = join(ctx.appDir, 'auth', `${role}.json`);
-  if (!existsSync(f)) throw new Error(`no session for role "${role}"; credentials for it must be in .env`);
+  if (!existsSync(f)) throw new Error(`no session for role "${role}"; set its credentials in .env, or for SSO/MFA run \`qeh auth login --app ${ctx.app} --role ${role}\``);
   return f;
 }
 

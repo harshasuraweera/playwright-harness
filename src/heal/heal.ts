@@ -8,6 +8,7 @@ import { loadAppConfig } from '../config/load.ts';
 import { json, readJson, writeIfChanged } from '../core/fsutil.ts';
 import { type Check, type PrimitiveResult, worst } from '../core/result.ts';
 import { loadTypeScript } from '../kb/api-surface.ts';
+import { approvalNeed, blocked } from '../core/needs.ts';
 import { classify, readFailures } from '../triage/triage.ts';
 
 // Healing primitives (FR-HEAL-01..05). The healer agent proposes the patch; these primitives give it the
@@ -141,8 +142,12 @@ export function healCheck(root: string, app: string, base?: string): PrimitiveRe
 
 // ---- Delivery (FR-HEAL-05) ----
 
-export function healPr(root: string, app: string, caseId: string, reason: string): PrimitiveResult {
+export async function healPr(root: string, app: string, caseId: string, reason: string): Promise<PrimitiveResult> {
   const dir = healDir(root, app, caseId);
+  if ((await loadAppConfig(root, app)).approvals.heals === 'required') {
+    const b = blocked('heal pr', [approvalNeed(`heal-${caseId}`, `Create a branch, commit and push the heal for ${caseId} (${reason})?`, `review the diff and apps/${app}/.qeh/heal/${caseId}/bundle.md first`)]);
+    if (b) return b;
+  }
   const state = readJson<{ attempts: number }>(join(dir, 'attempts.json')) ?? { attempts: 0 };
   if (state.attempts >= MAX_ATTEMPTS) return { primitive: 'heal pr', status: 'fail', errors: [`${caseId} has had ${MAX_ATTEMPTS} heal attempts; stop and report what was tried`] };
   const check = checkPatch(root, app);

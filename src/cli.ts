@@ -12,6 +12,7 @@ import { DEFAULT_URL, HARNESS_ROOT, init, scaffoldApp } from './commands/init.ts
 import { run } from './commands/run.ts';
 import { authLogin } from './commands/auth.ts';
 import { emit, type PrimitiveResult } from './core/result.ts';
+import { approve, ask, canAsk } from './core/needs.ts';
 import { syncAgents } from './kb/agents.ts';
 import { buildAgents } from './agents/build.ts';
 import { refresh } from './kb/refresh.ts';
@@ -43,6 +44,7 @@ import { render } from './render/render.ts';
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const program = new Command('qeh').version(version).description('AI QE Harness core primitives');
 program.option('--json', 'print the structured result as JSON');
+program.option('--approve <id...>', 'approvals a person has already given (ids from a BLOCKED result)');
 
 const asJson = () => !!program.opts().json;
 
@@ -55,10 +57,20 @@ function workspace(): string {
 async function action(fn: () => Promise<PrimitiveResult> | PrimitiveResult, name: string): Promise<void> {
   const t0 = Date.now();
   let result: PrimitiveResult;
-  try {
-    result = await fn();
-  } catch (e) {
-    result = { primitive: name, status: 'fail', errors: [(e as Error).message] };
+  approve(program.opts().approve ?? []);
+  const root0 = findWorkspaceRoot();
+  // A BLOCKED command changed nothing yet: ask for what it needs and run it again (core/needs.ts).
+  for (let attempt = 0; ; attempt++) {
+    try {
+      result = await fn();
+    } catch (e) {
+      result = { primitive: name, status: 'fail', errors: [(e as Error).message] };
+    }
+    if (!result.needs?.length || attempt >= 5 || !canAsk(asJson())) break;
+    if (!(await ask(root0, result))) {
+      result = { ...result, errors: [...(result.errors ?? []), 'stopped: a required input or approval was not given'] };
+      break;
+    }
   }
   emit(result, asJson());
   // Every primitive run leaves one structured, redacted log line in the workspace (NFR-OBS-01).

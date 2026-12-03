@@ -4,6 +4,8 @@ import { dirname } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { resolveSecret } from '../core/secrets.ts';
+import { secretNeed } from '../core/needs.ts';
+import type { Need } from '../core/result.ts';
 
 // Sign-in for discovery (FR-DIS-01): form login, TOTP, one-time interactive login; sessions are saved
 // per role as storageState in apps/<app>/auth/ (git-ignored) and reused while fresh (FR-DATA-07).
@@ -55,6 +57,19 @@ async function fillLogin(page: Page, creds: RoleCredentials): Promise<void> {
     }
   }
   if (await page.locator('input[type="password"]:visible').count()) throw new Error('still on the sign-in form after submitting; check the credentials');
+}
+
+// Preflight: one secret need per unset credential reference of the given roles.
+export function roleSecretNeeds(roles: Record<string, { username: string; password: string; totp?: string }>, names: string[]): Need[] {
+  const needs: Need[] = [];
+  for (const name of names) {
+    const role = roles[name];
+    if (!role) continue;
+    for (const [field, ref] of [['username', role.username], ['password', role.password], ['TOTP secret', role.totp]] as const) {
+      if (ref?.startsWith('env:') && !process.env[ref.slice(4)]) needs.push(secretNeed(ref, `${field} for role "${name}"`));
+    }
+  }
+  return needs;
 }
 
 export function credentialsFor(role: { username: string; password: string; totp?: string }, name: string): RoleCredentials {

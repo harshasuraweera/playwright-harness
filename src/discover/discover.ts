@@ -11,7 +11,8 @@ import type { AppConfig } from '../config/schema.ts';
 import { json, readJson, writeIfChanged } from '../core/fsutil.ts';
 import type { PrimitiveResult } from '../core/result.ts';
 import { loadDotEnv } from '../core/secrets.ts';
-import { credentialsFor, interactiveSignIn, signIn } from './auth.ts';
+import { credentialsFor, interactiveSignIn, roleSecretNeeds, signIn } from './auth.ts';
+import { blocked } from '../core/needs.ts';
 import { crawl, type CrawlResult, pathTemplate, stopFile } from './crawl.ts';
 import { type Access, type AppModel, buildInventory, buildModel, type Hypothesis, inferOpenApi, inferRules, riskMap } from './infer.ts';
 
@@ -113,6 +114,10 @@ export async function discover(root: string, opts: DiscoverOptions): Promise<Pri
   const appDir = join(root, 'apps', opts.app);
   const roleNames = opts.roles ?? (d.roles.length ? d.roles : Object.keys(cfg.roles));
   for (const r of roleNames) if (!cfg.roles[r]) return { primitive: 'discover', status: 'fail', errors: [`role "${r}" is not defined in app.config.ts`] };
+  if (!opts.interactive) {
+    const missing = blocked('discover', roleSecretNeeds(cfg.roles, roleNames));
+    if (missing) return missing;
+  }
   const loginUrl = new URL(d.loginUrl, env.baseUrl).href;
   const loginPath = new URL(loginUrl).pathname;
   const lib = playwrightLib(root);
@@ -136,7 +141,7 @@ export async function discover(root: string, opts: DiscoverOptions): Promise<Pri
       try {
         contexts.set(r, await signIn(browser, loginUrl, credentialsFor(cfg.roles[r]!, r), join(appDir, 'auth', `${r}.json`), cfg.auth.sessionHours));
       } catch (e) {
-        warnings.push(`role ${r}: sign-in failed (${(e as Error).message}); crawled without it`);
+        warnings.push(`role ${r}: sign-in failed (${(e as Error).message}); role skipped so its permissions are not recorded as anonymous. Fix the credentials or run \`qeh auth login --app ${opts.app} --role ${r}\``);
       }
     }
     for (const [role, ctx] of contexts) {

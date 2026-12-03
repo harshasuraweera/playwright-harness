@@ -240,6 +240,9 @@ export async function render(root: string, opts: RenderOptions): Promise<Primiti
   let fixme = 0;
   const eligible = cases.filter((f) => RENDER_STATUSES.includes(f.case.status) && f.case.scope === 'functional');
 
+  if (!eligible.length && cases.length) {
+    return { primitive: 'render', status: 'warn', data: { rendered: 0 }, warnings: [`none of the ${cases.length} case(s) is approved or imported; review them (qeh cases list) and set status: approved before rendering`] } as PrimitiveResult<RenderData>;
+  }
   for (const { path: cp, case: c } of eligible) {
     const steps = planSteps(c, defs);
     for (const s of steps) {
