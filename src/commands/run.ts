@@ -145,9 +145,9 @@ Interactive sign-in for role "${r}"
 `);
           await interactiveSignIn(playwrightLib(root).chromium, loginUrl, file);
         } else if (process.env.CI) {
-          throw new Error(`${reason}; capture one with \`qeh auth login --app ${cfg.name} --role ${r}\` and provide apps/<app>/auth/${r}.json to the pipeline`);
+          throw new Error(`${reason}; capture one with \`npx qeh auth login --app ${cfg.name} --role ${r}\` and provide apps/<app>/auth/${r}.json to the pipeline`);
         } else {
-          warnings.push(`${reason}; run \`qeh auth login --role ${r}\` or \`qeh run --interactive\``);
+          warnings.push(`${reason}; run \`npx qeh auth login --app ${cfg.name} --role ${r}\` or \`npx qeh run --interactive\``);
         }
       }
     }

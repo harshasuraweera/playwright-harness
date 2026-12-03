@@ -13,6 +13,7 @@ import type { PrimitiveResult } from '../core/result.ts';
 import { loadDotEnv } from '../core/secrets.ts';
 import { credentialsFor, interactiveSignIn, roleSecretNeeds, signIn } from './auth.ts';
 import { blocked } from '../core/needs.ts';
+import { progress } from '../core/progress.ts';
 import { crawl, type CrawlResult, pathTemplate, stopFile } from './crawl.ts';
 import { type Access, type AppModel, buildInventory, buildModel, type Hypothesis, inferOpenApi, inferRules, riskMap } from './infer.ts';
 
@@ -131,6 +132,7 @@ export async function discover(root: string, opts: DiscoverOptions): Promise<Pri
     }
   }
 
+  progress(`discovering ${opts.app} at ${env.baseUrl} (${envName}) as ${roleNames.length ? roleNames.join(', ') : 'anonymous only'}`);
   const browser = await lib.chromium.launch({ headless: !opts.headed });
   const contexts = new Map<string, BrowserContext>();
   const results: CrawlResult[] = [];
@@ -138,19 +140,22 @@ export async function discover(root: string, opts: DiscoverOptions): Promise<Pri
   try {
     contexts.set('anonymous', await browser.newContext());
     for (const r of roleNames) {
+      progress(`signing in as ${r} at ${loginUrl}`);
       try {
         contexts.set(r, await signIn(browser, loginUrl, credentialsFor(cfg.roles[r]!, r), join(appDir, 'auth', `${r}.json`), cfg.auth.sessionHours));
       } catch (e) {
-        warnings.push(`role ${r}: sign-in failed (${(e as Error).message}); role skipped so its permissions are not recorded as anonymous. Fix the credentials or run \`qeh auth login --app ${opts.app} --role ${r}\``);
+        warnings.push(`role ${r}: sign-in failed (${(e as Error).message}); role skipped so its permissions are not recorded as anonymous. Fix the credentials or run \`npx qeh auth login --app ${opts.app} --role ${r}\``);
       }
     }
     for (const [role, ctx] of contexts) {
+      progress(`crawling as ${role} (budget ${opts.maxPages ?? d.maxPages} pages, ${opts.minutes ?? d.minutes} min; Ctrl+C or "npx qeh stop" to end early)`);
       const res = await crawl(ctx, {
         role, env, startPaths: d.startPaths, maxPages: opts.maxPages ?? d.maxPages, depth: opts.depth ?? d.depth, minutes: opts.minutes ?? d.minutes,
         exclude: d.exclude.map((x) => new RegExp(x)), stopFile: stopFile(root),
       });
       results.push(res);
       warnings.push(...res.warnings);
+      progress(`${role}: ${res.pages.length} page(s), ${res.api.length} API call(s)`);
       if (res.stopped) { warnings.push(`${role}: stopped: ${res.stopped}`); break; }
     }
 
@@ -158,8 +163,11 @@ export async function discover(root: string, opts: DiscoverOptions): Promise<Pri
     const samples = new Map<string, string>();
     for (const p of results.flatMap((r) => r.pages)) if (!samples.has(p.path)) samples.set(p.path, new URL(p.url).pathname);
     const access: AppModel['access'] = {};
+    progress(`checking access to ${samples.size} route(s) as ${contexts.size} role(s)`);
+    let checked = 0;
     for (const [path, sample] of [...samples].sort()) {
       if (existsSync(stopFile(root))) break;
+      if (++checked % 10 === 0) progress(`access matrix: ${checked}/${samples.size}`);
       access[path] = {};
       for (const [role, ctx] of contexts) {
         const page = await ctx.newPage();
@@ -179,6 +187,7 @@ export async function discover(root: string, opts: DiscoverOptions): Promise<Pri
     const api = results.flatMap((r) => r.api);
     const thirdParty = [...new Set(results.flatMap((r) => Object.keys(r.thirdParty)))];
     const snapRef = (path: string, role: string) => `evidence/snapshots/${slug(path === '/' ? 'home' : path, 60)}.${role}.yaml`;
+    progress('building the app model, API inventory, rule hypotheses and risk map');
     for (const p of pages) if (p.status !== 302 && p.snapshot) writeIfChanged(join(appDir, snapRef(p.path, p.role)), p.snapshot.endsWith('\n') ? p.snapshot : `${p.snapshot}\n`);
     const allRoles = [...contexts.keys()];
     const model = buildModel(opts.app, envName, env.baseUrl, allRoles, pages, api, access, thirdParty, snapRef);
