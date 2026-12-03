@@ -18,6 +18,7 @@ export const HARNESS_DEFAULTS = {
     security: { enabled: false, mode: 'passive', allowlist: [], scopeFile: 'security-scope.yaml', failOn: 'medium', zap: { enabled: false, image: 'ghcr.io/zaproxy/zaproxy:2.16.1' } },
   },
   discovery: { maxPages: 200, depth: 5, minutes: 10, roles: [], loginUrl: '/login', logoutUrl: '/logout', startPaths: ['/'], exclude: [], allowProduction: false },
+  auth: { sessionHours: 12 },
   approvals: { rules: 'required', plan: 'required', baselines: 'required', heals: 'required' },
   kb: { maxAgeDays: 14, strict: false },
   execution: { retries: { local: 0, ci: 2 } },

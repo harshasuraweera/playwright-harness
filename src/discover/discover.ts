@@ -134,7 +134,7 @@ export async function discover(root: string, opts: DiscoverOptions): Promise<Pri
     contexts.set('anonymous', await browser.newContext());
     for (const r of roleNames) {
       try {
-        contexts.set(r, await signIn(browser, loginUrl, credentialsFor(cfg.roles[r]!, r), join(appDir, 'auth', `${r}.json`)));
+        contexts.set(r, await signIn(browser, loginUrl, credentialsFor(cfg.roles[r]!, r), join(appDir, 'auth', `${r}.json`), cfg.auth.sessionHours));
       } catch (e) {
         warnings.push(`role ${r}: sign-in failed (${(e as Error).message}); crawled without it`);
       }

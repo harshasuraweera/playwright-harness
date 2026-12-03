@@ -108,6 +108,9 @@ export const EffectiveAppConfig = z
       exclude: z.array(z.string()), // regular expressions on the URL path
       allowProduction: z.boolean(), // read-only discovery of a production-class environment (FR-DIS-14)
     }),
+    // Stored sessions per role: reused for sessionHours; a missing session fails in CI, warns locally (or
+    // prompts for a manual sign-in with run --interactive).
+    auth: z.strictObject({ sessionHours: z.number().positive() }),
     approvals: z.strictObject({ rules: Approval, plan: Approval, baselines: Approval, heals: Approval }),
     kb: z.strictObject({ maxAgeDays: z.number().int().positive(), strict: z.boolean() }),
     execution: z.strictObject({

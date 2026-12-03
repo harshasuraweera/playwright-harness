@@ -10,6 +10,7 @@ import { postEditHook, preBashHook, preNavigateHook } from './commands/hook.ts';
 import { allGates, isolationGate, recordReview, reviewGate, stabilityGate, staticGate } from './commands/gates.ts';
 import { DEFAULT_URL, HARNESS_ROOT, init, scaffoldApp } from './commands/init.ts';
 import { run } from './commands/run.ts';
+import { authLogin } from './commands/auth.ts';
 import { emit, type PrimitiveResult } from './core/result.ts';
 import { syncAgents } from './kb/agents.ts';
 import { buildAgents } from './agents/build.ts';
@@ -144,11 +145,12 @@ program
   .option('--repeat-each <n>', 'repeat each test n times', (v) => Number(v))
   .option('--shuffle [seed]', 'run in a random order; pass the printed seed to reproduce it')
   .option('--impact [base]', 'also run the cases affected by changes since the base ref (default origin/main)')
+  .option('--interactive', 'sign in by hand when a role has no working session (push/SMS MFA, SSO)')
   .allowExcessArguments(true)
   .action((o, cmd: Command) =>
     action(() => run(workspace(), {
       app: o.app, env: o.env, style: o.style, profile: o.profile, project: o.project, grep: o.grep, shard: o.shard,
-      repeatEach: o.repeatEach, impact: o.impact ? (typeof o.impact === 'string' ? o.impact : 'origin/main') : undefined, shuffle: o.shuffle, extra: cmd.args,
+      repeatEach: o.repeatEach, impact: o.impact ? (typeof o.impact === 'string' ? o.impact : 'origin/main') : undefined, shuffle: o.shuffle, interactive: !!o.interactive, extra: cmd.args,
     }), 'run'));
 
 program
@@ -216,6 +218,15 @@ program
   .option('--interactive', 'sign in by hand once in a visible browser (SSO, MFA without a TOTP secret)')
   .option('--headed', 'show the browser while crawling')
   .action((o) => action(() => discover(workspace(), { app: o.app, env: o.env, roles: o.role, maxPages: o.maxPages, depth: o.depth, minutes: o.minutes, interactive: !!o.interactive, headed: !!o.headed }), 'discover'));
+
+const auth = program.command('auth').description('stored sign-in sessions per role');
+auth
+  .command('login')
+  .description('sign in by hand in a visible browser and save the session (push/SMS MFA, SSO)')
+  .requiredOption('--app <name>', 'application')
+  .option('--env <name>', 'environment')
+  .requiredOption('--role <role...>', 'roles to sign in as')
+  .action((o) => action(() => authLogin(workspace(), { app: o.app, env: o.env, roles: o.role }), 'auth login'));
 
 program
   .command('stop')
