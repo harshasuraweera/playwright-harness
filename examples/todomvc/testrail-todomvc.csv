@@ -1,0 +1,17 @@
+ID,Title,Section,Section Hierarchy,Template,Type,Priority,References,Preconditions,Steps (Step),Steps (Expected Result),Created By,Automation Type
+C101,Add todos,Basics,Todos > Basics,Test Case (Steps),Functional,High,TODO-1,The todo app is open,"Add the todo ""Buy milk""","The list shows ""Buy milk""",Jane Tester,Automated
+,,,,,,,,,"Add the todo ""Walk the dog""","The counter shows ""2 items left""",,
+C102,Complete a todo,Basics,Todos > Basics,Test Case (Steps),Functional,Critical,TODO-2,The todo app is open,"Add the todo ""Pay rent""","The list shows ""Pay rent""",Jane Tester,Automated
+,,,,,,,,,"Mark ""Pay rent"" as completed","""Pay rent"" is shown as completed",,
+C103,Filter active todos,Filters,Todos > Filters,Test Case (Steps),Functional,Medium,TODO-3,The todo app is open,"Add the todo ""Buy milk""",,Jane Tester,Automated
+,,,,,,,,,"Add the todo ""Walk the dog""",,,
+,,,,,,,,,"Mark ""Buy milk"" as completed",,,
+,,,,,,,,,"Choose the filter ""Active""","The list shows only ""Walk the dog""",,
+C104,Clear completed todos,Filters,Todos > Filters,Test Case (Steps),Functional,Low,TODO-4,The todo app is open,"Add the todo ""Old task""",,Jane Tester,Automated
+,,,,,,,,,"Mark ""Old task"" as completed",,,
+,,,,,,,,,Clear the completed todos,The list is empty,,
+C105,Rename a todo,Editing,Todos > Editing,Test Case (Steps),Functional,Medium,TODO-5,The todo app is open,"Add the todo ""Buy mlik""",,Jane Tester,Automated
+,,,,,,,,,"Rename ""Buy mlik"" to ""Buy milk""","The list shows ""Buy milk""",,
+C106,Delete a todo,Editing,Todos > Editing,Test Case (Steps),Functional,Medium,TODO-6,The todo app is open,"Add the todo ""Throw away""",,Jane Tester,Automated
+,,,,,,,,,"Delete ""Throw away""",The list is empty,,
+C107,Smoke the whole app,Basics,Todos > Basics,Test Case (Steps),Functional,High,,The todo app is open,Check everything,Works as expected,Jane Tester,Manual

@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.local
+auth/
+**/results/*
+!**/results/history/
+test-results/
+playwright-report/
+reports/*/raw/
+knowledge/.state.json
+.features-gen/
+.qeh/

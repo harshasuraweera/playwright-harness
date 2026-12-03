@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["playwright", "mcp"]
+    },
+    "qeh": {
+      "command": "node",
+      "args": ["node_modules/@qeh/core/dist/cli.js", "mcp"]
+    }
+  }
+}
