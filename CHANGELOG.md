@@ -11,4 +11,5 @@ First complete release against the requirements specification; acceptance criter
 - Execution: `run` with profiles, sharding and merged reports, impact selection, shuffle with a recorded seed, sessions per role, artifact scrubbing, structured logs.
 - Scopes: performance (Lighthouse), load (k6), accessibility (axe, keyboard, reflow, baseline), compatibility and mobile, visual, security baseline with optional ZAP, in one result schema with a per-scope policy.
 - Maintenance: triage with root-cause grouping and defect drafts, healing primitives that enforce the healing rules, TestRail, GitHub Issues and Jira sync, test-data seed, sweep and catalog.
+- Documentation: README and an end-to-end user guide with a full command and configuration reference.
 - CI: generated and validated pipelines for GitHub Actions, GitLab CI and Jenkins, including workspaces in a repository subfolder; the harness's own CI with golden-file tests and AC-01.

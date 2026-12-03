@@ -2,7 +2,7 @@
 
 A drop-in workspace that lets Claude act as a full-stack quality engineer on top of deterministic Playwright tests. Install it into an empty folder, point it at an application, and it imports or discovers what to test, generates tests in Playwright or Gherkin style, runs functional, API, performance, load, accessibility, compatibility, visual and security scopes, heals and triages failures, and publishes results through CI. No LLM sits in the test execution path; people approve every point where AI inference can be wrong.
 
-The full requirements are in [docs/requirements-specification.md](docs/requirements-specification.md). `demo/` is a working workspace for the TodoMVC reference app, run by this repository's CI.
+The [user guide](docs/user-guide.md) walks through the whole workflow end to end and documents every command, configuration key and file format. The full requirements are in [docs/requirements-specification.md](docs/requirements-specification.md). `demo/` is a working workspace for the TodoMVC reference app, run by this repository's CI.
 
 ## Quick start
 
