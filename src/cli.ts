@@ -7,7 +7,8 @@ import { doctor } from './commands/doctor.ts';
 import { guardScan, guardTarget, type Action } from './commands/guard.ts';
 import { installedPlaywright } from './commands/doctor.ts';
 import { compileGate } from './commands/gate.ts';
-import { postEditHook, preBashHook, preNavigateHook } from './commands/hook.ts';
+import { postEditHook, preBashHook, preEditHook, preNavigateHook } from './commands/hook.ts';
+import { addLesson, lessonsContext, loadLessons } from './commands/lessons.ts';
 import { allGates, isolationGate, recordReview, reviewGate, stabilityGate, staticGate } from './commands/gates.ts';
 import { DEFAULT_URL, HARNESS_ROOT, init, scaffoldApp } from './commands/init.ts';
 import { run } from './commands/run.ts';
@@ -526,12 +527,30 @@ program
     const root = findWorkspaceRoot() ?? process.cwd();
     if (event === 'pre-navigate') process.exitCode = await preNavigateHook(root);
     else if (event === 'pre-bash') process.exitCode = preBashHook(root);
+    else if (event === 'pre-edit') process.exitCode = preEditHook(root);
     else if (event === 'post-edit') process.exitCode = postEditHook(root);
+    else if (event === 'lessons') process.stdout.write(lessonsContext(root));
     else if (event === 'log') {
       try { logToolCall(root, JSON.parse(readFileSync(0, 'utf8'))); } catch { /* never block the agent */ }
     }
     else throw new Error(`unknown hook ${event}`);
   });
+
+const lessons = program.command('lessons').description('corrections from the team that every agent reuses (lessons.md)');
+lessons
+  .command('add <text...>')
+  .description('record a correction the person gave, in their words')
+  .option('--scope <agents>', 'agent name(s), comma separated, or "all"', 'all')
+  .action((text: string[], o) => action(() => addLesson(workspace(), text.join(' '), o.scope), 'lessons add'));
+lessons
+  .command('list')
+  .option('--agent <name>', 'only lessons that apply to this agent')
+  .action((o) => action(() => {
+    const list = loadLessons(workspace()).filter((l) => !o.agent || l.scope === 'all' || l.scope.split(/,\s*/).includes(o.agent));
+    if (!asJson()) for (const l of list) process.stdout.write(`${l.id}  ${l.date}  ${l.scope.padEnd(14)} ${l.text}
+`);
+    return { primitive: 'lessons list', status: 'ok', data: asJson() ? list : { count: list.length } };
+  }, 'lessons list'));
 
 program.command('where', { hidden: true }).action(() => console.log(HARNESS_ROOT));
 

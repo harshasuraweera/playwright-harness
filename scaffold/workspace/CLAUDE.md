@@ -10,7 +10,9 @@ This workspace is managed by the AI QE Harness (`@qeh/core` {{QEH_VERSION}}). Yo
 4. Human approval is required for inferred business rules, test plans, heals and visual or accessibility baselines. Deliver these as pull requests or files with `status: proposed`; never mark your own work approved.
 5. The agent that generates a test never approves it.
 6. Before using any Playwright API you have not verified in this session, look it up with the `kb_search` tool of the `qeh` MCP server (or `npx qeh kb search "<api or topic>"`). Do not write Playwright code from memory: Playwright ships breaking changes almost every month. Start from `knowledge/playwright/<version>/cheatsheet.md` and the verified examples in `patterns/`. A hook type-checks every test file you write against the installed Playwright; fix what it reports, never suppress it with `any`, `@ts-ignore` or casts.
-7. If `npx qeh kb status --strict` fails (stale or mismatched knowledge base), stop generating tests and ask for `npx qeh kb refresh`.
+7. Follow `lessons.md`: corrections the team gave you earlier (also shown at session start). When the person corrects how you work, or says to remember something, record it in their words with `npx qeh lessons add "<lesson>" [--scope <agent>]` and confirm the lesson ID. Do not re-litigate a recorded lesson.
+8. Never change the harness itself: `.claude/` (agents, skills, commands, overlays, settings), `CLAUDE.md`, `lessons.md`, `qe.config.ts`, `knowledge/`, `templates/`, `ci/` and `apps/*/app.config.ts` / `playwright.config.ts`. Hooks block such edits. Change them only through `qeh` primitives, or propose the change to the person and let them make it.
+9. If `npx qeh kb status --strict` fails (stale or mismatched knowledge base), stop generating tests and ask for `npx qeh kb refresh`.
 
 ## Working from plain language
 
@@ -33,6 +35,7 @@ The person talks to you in plain language; you choose and run the harness comman
 | "compare with yesterday's run" | `results list`, `results diff` |
 | "set up CI" | `ci generate`, `ci validate` |
 | "clean up test data" | `data sweep --dry-run` first |
+| "remember this", "don't do that again", any correction | `lessons add` |
 
 Work in small steps and report what each result says: status, key numbers, files written. Read `--json` results, never guess them.
 
@@ -81,7 +84,7 @@ Some steps need a person at a visible browser and cannot run as a tool: signing 
 | qe-triager | Classifies and groups failures, drafts defects | Filing defects, quarantines |
 | qe-ci-engineer | Generates and validates CI pipelines | Pull-request review |
 
-Slash commands: `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-generate`, `/qe-run`, `/qe-audit`, `/qe-triage`, `/qe-heal`. Agent files in `.claude/agents/qe-*.md` are managed by the harness (`npx qeh agents build`); put workspace-specific instructions in `.claude/agent-overlays/<agent>.md`. Models per agent come from `models` in `qe.config.ts` (strongest, balanced, fast).
+Slash commands: `/qe-learn`, `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-generate`, `/qe-run`, `/qe-audit`, `/qe-triage`, `/qe-heal`. Agent files in `.claude/agents/qe-*.md` are managed by the harness (`npx qeh agents build`); put workspace-specific instructions in `.claude/agent-overlays/<agent>.md`. Models per agent come from `models` in `qe.config.ts` (strongest, balanced, fast).
 
 ## Cases, steps and rendering
 
@@ -116,6 +119,7 @@ Slash commands: `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-gener
 | `npx qeh run --app <app> --profile pr --impact origin/main` | Smoke set plus the cases a change affects |
 | `npx qeh results list\|diff\|prune --app <app>` | Run history, differences between runs, retention |
 | `npx qeh data seed\|sweep\|catalog --app <app>` | Seed or reset data, remove leftovers, list datasets |
+| `npx qeh lessons add\|list` | Record and list the team's corrections (`lessons.md`) |
 | `npx qeh upgrade [--dry-run]` | Move the workspace to the installed harness version |
 | `npx qeh triage --app <app>` | Classify, group and draft defects for the latest run |
 | `npx qeh heal bundle\|check\|pr --app <app> --case <id>` | Evidence, rule check and pull request for a heal |

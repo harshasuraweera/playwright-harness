@@ -33,7 +33,7 @@ test('build installs agents, skills and commands idempotently and protects hand 
   assert.equal(agents.length, 13);
   const skills = readdirSync(join(root, '.claude', 'skills'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
   assert.equal(skills.length, 21);
-  assert.equal(readdirSync(join(root, '.claude', 'commands')).filter((f) => f.endsWith('.md')).length, 9);
+  assert.equal(readdirSync(join(root, '.claude', 'commands')).filter((f) => f.endsWith('.md')).length, 10);
   for (const f of agents) {
     const { front } = splitFrontmatter(readFileSync(join(root, '.claude', 'agents', f), 'utf8'));
     assert.ok(front.name && front.description && ['opus', 'sonnet', 'haiku'].includes(String(front.model)), f);

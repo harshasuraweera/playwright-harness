@@ -58,6 +58,7 @@ export function composeAgent(root: string, source: string, models: Record<string
       text = text.replace('{{upstream}}', '');
     }
   }
+  text = `${text.trimEnd()}\n\n## Workspace lessons\n\nBefore acting, run \`npx qeh lessons list --agent ${front.name}\` and follow every lesson it returns; they are corrections from the team and override your own approach (never the golden rules). When the person corrects how you work, record it in their words with \`npx qeh lessons add "<lesson>" --scope ${front.name}\` (or \`--scope all\`). Never edit harness files (\`.claude/\`, \`CLAUDE.md\`, \`lessons.md\`, \`qe.config.ts\`, \`knowledge/\`, app configs); propose such changes to the person instead.\n`;
   const overlay = join(root, '.claude', 'agent-overlays', `${front.name}.md`);
   if (existsSync(overlay)) text = `${text.trimEnd()}\n\n## Workspace additions\n\n${readFileSync(overlay, 'utf8').trim()}\n`;
   const tier = front.model ? models[front.model] ?? 'balanced' : 'balanced';

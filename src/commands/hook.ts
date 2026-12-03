@@ -14,9 +14,56 @@ function hookInput(): { tool_input?: { command?: string; file_path?: string; url
   }
 }
 
-// PreToolUse on Bash: block "git commit" when staged files hold secrets or forbidden paths.
+// Harness-owned files: agents, skills, commands, settings, policy and config. Agents must not rewrite the harness's
+// approach on their own; people change these, and corrections go through "qeh lessons add".
+const PROTECTED = [
+  /^\.claude\/(agents|skills|commands|agent-overlays)\//,
+  /^\.claude\/(settings(\.local)?\.json|qeh\.lock\.json)$/,
+  /^CLAUDE\.md$/,
+  /^lessons\.md$/,
+  /^qe\.config\.ts$/,
+  /^\.mcp\.json$/,
+  /^tsconfig\.json$/,
+  /^knowledge\//,
+  /^templates\//,
+  /^ci\//,
+  /^node_modules\//,
+  /^apps\/[^/]+\/(app\.config\.ts|playwright\.config\.ts)$/,
+];
+
+export function isProtected(root: string, file: string): boolean {
+  const rel = relative(root, resolve(root, file)).replace(/\\/g, '/');
+  return PROTECTED.some((p) => p.test(rel));
+}
+
+const BLOCK_HINT = 'This file belongs to the harness and is changed only by people. To record a correction, run: npx qeh lessons add "<what to do differently>" [--scope <agent>]. Propose other changes to the person instead of making them.\n';
+
+// PreToolUse on Write/Edit/MultiEdit/NotebookEdit: block edits to harness-owned files.
+export function preEditHook(root: string, input = hookInput()): number {
+  const file = input?.tool_input?.file_path ?? (input?.tool_input as { notebook_path?: string } | undefined)?.notebook_path;
+  if (!file || !isProtected(root, file)) return 0;
+  process.stderr.write(`qeh guard blocked editing ${file}. ${BLOCK_HINT}`);
+  return 2;
+}
+
+// Shell commands that write to a protected path (redirection, in-place edits, moves, deletes, copies).
+const WRITERS = /(^|\s)(rm|mv|cp|del|tee|touch|truncate|sed\s+-i\S*|perl\s+-\S*i|Remove-Item|Set-Content|Add-Content|Out-File|Move-Item|Copy-Item|New-Item|Clear-Content)(\s|$)/;
+
+export function protectedShellTarget(root: string, command: string): string | undefined {
+  const unquote = (t: string) => t.replace(/^["']|["']$/g, '');
+  for (const m of command.matchAll(/>>?\s*([^\s|;&<>]+)/g)) if (isProtected(root, unquote(m[1]!))) return unquote(m[1]!);
+  for (const segment of command.split(/[|;&]+/)) {
+    if (!WRITERS.test(segment)) continue;
+    for (const token of segment.trim().split(/\s+/).map(unquote)) if (!token.startsWith('-') && isProtected(root, token)) return token;
+  }
+  return undefined;
+}
+
+// PreToolUse on Bash: block writes to harness files, and "git commit" when staged files hold secrets or forbidden paths.
 export function preBashHook(root: string): number {
   const command = hookInput()?.tool_input?.command ?? '';
+  const target = protectedShellTarget(root, command);
+  if (target) { process.stderr.write(`qeh guard blocked a shell write to ${target}. ${BLOCK_HINT}`); return 2; }
   if (!/\bgit\b[^|;&]*\bcommit\b/.test(command)) return 0;
   const result = guardScan(root, true);
   if (result.status !== 'fail') return 0;
