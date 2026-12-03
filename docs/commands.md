@@ -53,6 +53,7 @@ Prerequisites: Node.js 22 or later, npm and Git on the path, network access to t
 | `[dir]` | `.` | Folder to scaffold |
 | `--app <name>` | `app` | First application name (lower-case letters, digits, dashes) |
 | `--url <url>` | built-in demo URL | Base URL of the application under test |
+| `--core <spec>` | the clone, else `~/.qeh/qeh-core-<version>.tgz`, else the version | npm spec for the workspace's `@qeh/core` dependency |
 | `--env <name>` | `staging` | Environment name |
 | `--env-class <class>` | `non-prod` | `local`, `non-prod` or `production` |
 | `--style <style>` | `playwright` | `playwright`, `gherkin` or `both` |

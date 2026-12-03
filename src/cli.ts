@@ -93,11 +93,12 @@ program
   .option('--skip-install', 'do not run npm install or download browsers')
   .option('--force', 'scaffold into a non-empty folder without overwriting user files')
   .option('--no-kb', 'do not build the knowledge base')
+  .option('--core <spec>', 'npm spec for @qeh/core in the workspace (default: this checkout, the ~/.qeh tarball, or the version)')
   .action((dir: string | undefined, o) =>
     action(async () => {
       const result = init(dir ?? '.', {
         app: o.app, url: o.url, envName: o.env, envClass: o.envClass, style: o.style,
-        playwrightVersion: o.playwrightVersion, install: !o.skipInstall, force: !!o.force,
+        playwrightVersion: o.playwrightVersion, install: !o.skipInstall, force: !!o.force, ...(o.core ? { core: o.core } : {}),
       });
       if (result.status === 'fail') return result;
       if (o.skipInstall || !o.kb) {

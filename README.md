@@ -6,14 +6,37 @@ The [user guide](docs/user-guide.md) walks through the whole workflow end to end
 
 ## Quick start
 
+The harness is installed from a local clone; it is not published to the npm registry. Build it once, then create workspaces from any empty folder.
+
 ```sh
 git clone https://github.com/harshasuraweera/pw-harness.git && cd pw-harness
 npm install                      # builds dist/ through the prepare script
-node dist/cli.js init ../my-qe --app shop --url https://staging.shop.example/
-cd ../my-qe
+```
+
+Option A, a global `qeh` command that runs from the clone (changes in the clone apply immediately):
+
+```sh
+npm link                         # once, from the clone
+mkdir my-qe && cd my-qe
+qeh init --app shop --url https://staging.shop.example/
+```
+
+Option B, a packed tarball (a fixed snapshot, nothing global; also works on machines without the clone):
+
+```sh
+npm run pack:local               # writes ~/.qeh/qeh-core-<version>.tgz
+mkdir my-qe && cd my-qe
+npx --yes --package ~/.qeh/qeh-core-1.0.0.tgz qeh init --app shop --url https://staging.shop.example/
+```
+
+With option A the workspace depends on the clone (`file:` path); with option B it depends on the tarball in `~/.qeh/` (set `QEH_HOME` to use another folder), so keep that file in place. `--core <spec>` overrides either. Then:
+
+```sh
 npx qeh doctor                   # tools, config, layout, secrets, knowledge base
 npx qeh run --app shop --profile smoke
 ```
+
+To update a workspace after pulling a newer harness: re-run `npm run pack:local` (option B only), then `npm install` and `npx qeh upgrade` in the workspace.
 
 `qeh init` pins the current Playwright, installs Chromium, writes the workspace layout, builds the version-matched knowledge base and installs the agents, skills and slash commands for Claude Code. Open the workspace in Claude Code and use `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-generate`, `/qe-run`, `/qe-audit`, `/qe-triage` or `/qe-heal`.
 
