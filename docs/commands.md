@@ -369,6 +369,8 @@ Prerequisites: A reachable base URL on the allowlist. Roles defined in `app.conf
 | `--interactive` | off | Sign in by hand once per role in a visible browser |
 | `--headed` | off | Show the browser while crawling |
 
+
+Sign-in does not assume a URL. Unless `discovery.loginUrl` is set, it opens the first start path and waits for the app to redirect to its sign-in form, including an identity provider on another host. If no form appears it follows a visible "Log in" or "Sign in" link or button. Username-first flows (username, then a separate password page) are handled. When no form can be found, sign in by hand with `npx qeh auth login`. In the access matrix, a route that ends on another host or on a page with a password field counts as needing sign-in.
 Output: `checks` summarise pages, API calls and rule hypotheses (warns while rules wait for approval); warnings report budgets reached, pages that failed to load, redirects off the allowlist and failed sign-ins (the role is then crawled signed out). `artifacts` lists the model files. `qeh stop` ends a running crawl at the next step.
 
 Example:

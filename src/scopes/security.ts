@@ -7,7 +7,7 @@ import YAML from 'yaml';
 import { z } from 'zod';
 import { hostAllowed } from '../commands/guard.ts';
 import { readJson } from '../core/fsutil.ts';
-import { credentialsFor } from '../discover/auth.ts';
+import { credentialsFor, loginEntry } from '../discover/auth.ts';
 import { playwrightLib } from '../discover/discover.ts';
 import type { ApiOp } from '../discover/infer.ts';
 import { type Finding, type ScopeContext, type ScopeResult, sessionFile, verdictFrom } from './common.ts';
@@ -91,7 +91,7 @@ const STACK = /\bat [\w$.<>]+ \(.+:\d+:\d+\)|Traceback \(most recent call last\)
 async function sessionChecks(browser: Browser, ctx: ScopeContext, role: string, protectedPath: string | undefined): Promise<Finding[]> {
   const out: Finding[] = [];
   const base = ctx.env.baseUrl;
-  const loginUrl = new URL(ctx.cfg.discovery.loginUrl, base).href;
+  const loginUrl = loginEntry(ctx.cfg, base);
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
@@ -211,7 +211,7 @@ export async function security(ctx: ScopeContext): Promise<ScopeResult> {
         const page = await login.newPage();
         const setCookies: string[] = [];
         page.on('response', async (r) => { for (const h of await r.headersArray()) if (h.name.toLowerCase() === 'set-cookie') setCookies.push(h.value); });
-        await page.goto(new URL(ctx.cfg.discovery.loginUrl, ctx.env.baseUrl).href);
+        await page.goto(loginEntry(ctx.cfg, ctx.env.baseUrl));
         const creds = credentialsFor(ctx.cfg.roles[role]!, role);
         const pw = page.locator('input[type="password"]').first();
         await page.locator('form', { has: pw }).first().locator('input:not([type="password"]):not([type="hidden"])').first().fill(creds.username);

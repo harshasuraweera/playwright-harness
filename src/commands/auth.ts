@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { loadAppConfig } from '../config/load.ts';
 import type { PrimitiveResult } from '../core/result.ts';
 import { loadDotEnv } from '../core/secrets.ts';
-import { interactiveSignIn } from '../discover/auth.ts';
+import { interactiveSignIn, loginEntry } from '../discover/auth.ts';
 import { playwrightLib } from '../discover/discover.ts';
 import { guardTarget } from './guard.ts';
 
@@ -17,7 +17,7 @@ export async function authLogin(root: string, opts: { app: string; env?: string;
   const g = guardTarget(cfg, envName, env.baseUrl, 'navigate');
   if (g.status === 'fail') return { ...g, primitive: 'auth login' };
   if (!process.stdin.isTTY) return { primitive: 'auth login', status: 'fail', errors: ['auth login needs an interactive terminal'] };
-  const loginUrl = new URL(cfg.discovery.loginUrl, env.baseUrl).href;
+  const loginUrl = loginEntry(cfg, env.baseUrl);
   const saved: string[] = [];
   for (const r of opts.roles) {
     process.stderr.write(`Interactive sign-in for role "${r}"\n`);

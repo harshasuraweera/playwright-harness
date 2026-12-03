@@ -37,14 +37,45 @@ export function freshSession(file: string, maxAgeHours = 12): boolean {
   return existsSync(file) && Date.now() - statSync(file).mtimeMs < maxAgeHours * 3600_000;
 }
 
+// Where sign-in starts: discovery.loginUrl when set, otherwise the first start path, from which the
+// app's own redirects (to its login page or an identity provider) are followed.
+export function loginEntry(cfg: { discovery: { loginUrl: string; startPaths: string[] } }, baseUrl: string): string {
+  return new URL(cfg.discovery.loginUrl || cfg.discovery.startPaths[0] || '/', baseUrl).href;
+}
+
+const SIGN_IN = /^\s*(log\s*-?\s*in|sign\s*-?\s*in)\b/i;
+const USERNAME = 'input[type="email"]:visible, input[autocomplete="username"]:visible, input[name*="user" i]:visible, input[name*="email" i]:visible, input[name*="login" i]:visible';
+
+// Reaches the sign-in form the way a person would: wait for the app to redirect there by itself, else
+// follow a visible "Log in" or "Sign in" link or button. True once a password or username field shows.
+export async function reachLoginForm(page: Page): Promise<boolean> {
+  const field = page.locator(`input[type="password"]:visible, ${USERNAME}`).first();
+  if (await field.waitFor({ timeout: 10_000 }).then(() => true, () => false)) return true;
+  const link = page.getByRole('link', { name: SIGN_IN }).or(page.getByRole('button', { name: SIGN_IN })).first();
+  if (!(await link.count())) return false;
+  await link.click();
+  return field.waitFor({ timeout: 15_000 }).then(() => true, () => false);
+}
+
 async function fillLogin(page: Page, creds: RoleCredentials): Promise<void> {
+  if (!(await reachLoginForm(page))) throw new Error(`no sign-in form found from ${page.url()}; set discovery.loginUrl, or sign in by hand with "npx qeh auth login"`);
   const password = page.locator('input[type="password"]:visible').first();
-  await password.waitFor({ timeout: 15_000 });
-  // The username is the visible text-like input in the same form before the password field.
-  const form = page.locator('form', { has: password }).first();
-  const scope = (await form.count()) ? form : page.locator('body');
-  const user = scope.locator('input:visible:not([type="password"]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"])').first();
-  await user.fill(creds.username);
+  let userFilled = false;
+  // Username-first flows (many identity providers): submit the username, then wait for the password page.
+  if (!(await password.count())) {
+    const first = page.locator(USERNAME).first();
+    await first.fill(creds.username);
+    await first.press('Enter');
+    userFilled = true;
+    if (!(await password.waitFor({ timeout: 15_000 }).then(() => true, () => false))) throw new Error(`no password field after submitting the username at ${page.url()}; this sign-in may need "npx qeh auth login"`);
+  }
+  if (!userFilled) {
+    // The username is the visible text-like input in the same form before the password field.
+    const form = page.locator('form', { has: password }).first();
+    const scope = (await form.count()) ? form : page.locator('body');
+    const user = scope.locator('input:visible:not([type="password"]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"])').first();
+    await user.fill(creds.username);
+  }
   await password.fill(creds.password);
   await password.press('Enter');
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
@@ -100,7 +131,7 @@ export async function interactiveSignIn(browserType: { launch(o: object): Promis
     const page = await ctx.newPage();
     await page.goto(loginUrl);
     const rl = createInterface({ input: process.stdin, output: process.stderr });
-    await rl.question('Sign in in the browser window, then press Enter here to save the session… ');
+    await rl.question('Sign in in the browser window (navigate to the sign-in page if it does not open by itself), then press Enter here to save the session… ');
     rl.close();
     mkdirSync(dirname(stateFile), { recursive: true });
     await ctx.storageState({ path: stateFile });

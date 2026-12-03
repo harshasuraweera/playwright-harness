@@ -11,7 +11,7 @@ import type { AppConfig } from '../config/schema.ts';
 import { json, readJson, writeIfChanged } from '../core/fsutil.ts';
 import type { PrimitiveResult } from '../core/result.ts';
 import { loadDotEnv } from '../core/secrets.ts';
-import { credentialsFor, interactiveSignIn, roleSecretNeeds, signIn } from './auth.ts';
+import { credentialsFor, interactiveSignIn, loginEntry, roleSecretNeeds, signIn } from './auth.ts';
 import { blocked } from '../core/needs.ts';
 import { crawl, type CrawlResult, pathTemplate, stopFile } from './crawl.ts';
 import { type Access, type AppModel, buildInventory, buildModel, type Hypothesis, inferOpenApi, inferRules, riskMap } from './infer.ts';
@@ -118,8 +118,9 @@ export async function discover(root: string, opts: DiscoverOptions): Promise<Pri
     const missing = blocked('discover', roleSecretNeeds(cfg.roles, roleNames));
     if (missing) return missing;
   }
-  const loginUrl = new URL(d.loginUrl, env.baseUrl).href;
-  const loginPath = new URL(loginUrl).pathname;
+  const loginUrl = loginEntry(cfg, env.baseUrl);
+  // Without a configured login URL, a redirect to "the login page" is recognised by what the page shows.
+  const loginPath = d.loginUrl ? new URL(loginUrl).pathname : '';
   const lib = playwrightLib(root);
   const warnings: string[] = [];
   rmSync(stopFile(root), { force: true });
@@ -165,7 +166,10 @@ export async function discover(root: string, opts: DiscoverOptions): Promise<Pri
         const page = await ctx.newPage();
         try {
           const res = await page.goto(new URL(sample, env.baseUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-          access[path]![role] = classify(res?.status() ?? 0, new URL(page.url()).pathname, loginPath, sample);
+          const final = new URL(page.url());
+          // Sent to a sign-in form or an identity provider on another host: the route needs sign-in.
+          const toLogin = final.host !== new URL(env.baseUrl).host || (final.pathname !== sample && (await page.locator('input[type="password"]:visible').count()) > 0);
+          access[path]![role] = toLogin ? 'login' : classify(res?.status() ?? 0, final.pathname, loginPath, sample);
         } catch {
           access[path]![role] = 'error';
         } finally {

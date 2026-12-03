@@ -102,7 +102,7 @@ export const EffectiveAppConfig = z
       depth: z.number().int().positive(),
       minutes: z.number().positive(), // time budget per role
       roles: z.array(z.string()),
-      loginUrl: z.string(), // path or URL of the sign-in form
+      loginUrl: z.string(), // path or URL of the sign-in form; empty: follow the app from the first start path
       logoutUrl: z.string(), // used only by the security scope's session checks
       startPaths: z.array(z.string()).min(1),
       exclude: z.array(z.string()), // regular expressions on the URL path

@@ -17,7 +17,7 @@ export const HARNESS_DEFAULTS = {
     load: { enabled: false, vus: 10, duration: '1m', rampUp: '30s', thresholds: { p95: 800, errorRate: 0.01 }, targets: [], limits: { vus: 50, duration: '10m' }, image: 'grafana/k6:2.4.0' },
     security: { enabled: false, mode: 'passive', allowlist: [], scopeFile: 'security-scope.yaml', failOn: 'medium', zap: { enabled: false, image: 'ghcr.io/zaproxy/zaproxy:2.16.1' } },
   },
-  discovery: { maxPages: 200, depth: 5, minutes: 10, roles: [], loginUrl: '/login', logoutUrl: '/logout', startPaths: ['/'], exclude: [], allowProduction: false },
+  discovery: { maxPages: 200, depth: 5, minutes: 10, roles: [], loginUrl: '', logoutUrl: '/logout', startPaths: ['/'], exclude: [], allowProduction: false },
   auth: { sessionHours: 12 },
   approvals: { rules: 'required', plan: 'required', baselines: 'required', heals: 'required' },
   kb: { maxAgeDays: 14, strict: false },
