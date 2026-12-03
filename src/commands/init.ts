@@ -1,5 +1,6 @@
 import { execFileSync, execSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WORKSPACE_CONFIG } from '../config/load.ts';
@@ -25,6 +26,14 @@ export interface InitOptions {
   playwrightVersion?: string;
   install: boolean;
   force: boolean;
+  core?: string; // npm spec for the workspace's @qeh/core dependency
+}
+
+// Installed from a tarball (npm run pack:local, then npx --package <tgz>): the workspace depends on the
+// same tarball, since @qeh/core is not on the npm registry.
+function localTarball(version: string): string | undefined {
+  const tgz = join(process.env.QEH_HOME ?? join(homedir(), '.qeh'), `qeh-core-${version}.tgz`);
+  return existsSync(tgz) ? `file:${tgz.replace(/\\/g, '/')}` : undefined;
 }
 
 function harnessVersion(): string {
@@ -129,7 +138,7 @@ export function init(dir: string, opts: InitOptions): PrimitiveResult<{ workspac
   }
   const version = harnessVersion();
   const fromCheckout = !HARNESS_ROOT.split(/[\\/]/).includes('node_modules');
-  const coreSpec = fromCheckout ? `file:${relative(root, HARNESS_ROOT).replace(/\\/g, '/') || '.'}` : version;
+  const coreSpec = opts.core ?? (fromCheckout ? `file:${relative(root, HARNESS_ROOT).replace(/\\/g, '/') || '.'}` : localTarball(version) ?? version);
 
   const tokens = { PW_VERSION: pw, QEH_VERSION: version, APP: opts.app };
   const written: string[] = [];
