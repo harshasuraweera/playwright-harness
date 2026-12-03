@@ -53,10 +53,10 @@ function saveEnv(root: string, name: string, value: string): void {
   writeFileSync(file, lines.join('\n') + '\n');
 }
 
-function record(root: string | undefined, id: string, primitive: string): void {
+export function record(root: string | undefined, id: string, primitive: string, via = 'terminal'): void {
   if (!root) return;
   mkdirSync(join(root, '.qeh'), { recursive: true });
-  appendFileSync(join(root, '.qeh', 'approvals.log'), JSON.stringify({ at: new Date().toISOString(), by: userInfo().username, id, primitive }) + '\n');
+  appendFileSync(join(root, '.qeh', 'approvals.log'), JSON.stringify({ at: new Date().toISOString(), by: userInfo().username, via, id, primitive }) + '\n');
 }
 
 // One question per readline; secrets are read without echo.

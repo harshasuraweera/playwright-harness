@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { Command, Option } from 'commander';
 import { findWorkspaceRoot, listApps, loadAppConfig } from './config/load.ts';
 import { doctor } from './commands/doctor.ts';
@@ -12,7 +13,7 @@ import { DEFAULT_URL, HARNESS_ROOT, init, scaffoldApp } from './commands/init.ts
 import { run } from './commands/run.ts';
 import { authLogin } from './commands/auth.ts';
 import { emit, type PrimitiveResult } from './core/result.ts';
-import { approve, ask, canAsk } from './core/needs.ts';
+import { approve, ask, canAsk, record } from './core/needs.ts';
 import { syncAgents } from './kb/agents.ts';
 import { buildAgents } from './agents/build.ts';
 import { refresh } from './kb/refresh.ts';
@@ -57,8 +58,10 @@ function workspace(): string {
 async function action(fn: () => Promise<PrimitiveResult> | PrimitiveResult, name: string): Promise<void> {
   const t0 = Date.now();
   let result: PrimitiveResult;
-  approve(program.opts().approve ?? []);
   const root0 = findWorkspaceRoot();
+  const given: string[] = program.opts().approve ?? [];
+  approve(given);
+  for (const id of given) record(root0, id, name, process.env.QEH_VIA ?? 'flag');
   // A BLOCKED command changed nothing yet: ask for what it needs and run it again (core/needs.ts).
   for (let attempt = 0; ; attempt++) {
     try {
@@ -513,8 +516,9 @@ program
 
 program
   .command('mcp')
-  .description('serve qeh tools (kb_search, kb_status, gate_compile) over MCP stdio')
-  .action(() => serveMcp(workspace(), version));
+  .description('serve every qeh command, plus kb_search, kb_status and gate_compile, as MCP tools over stdio (Claude Code, Claude Desktop)')
+  .option('--workspace <dir>', 'workspace folder (default: found from the current folder)')
+  .action((o) => serveMcp(o.workspace ? (findWorkspaceRoot(o.workspace) ?? workspace()) : workspace(), version, program, fileURLToPath(import.meta.url)));
 
 program
   .command('hook <event>', { hidden: true })

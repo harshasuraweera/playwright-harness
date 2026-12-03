@@ -12,6 +12,40 @@ This workspace is managed by the AI QE Harness (`@qeh/core` {{QEH_VERSION}}). Yo
 6. Before using any Playwright API you have not verified in this session, look it up with the `kb_search` tool of the `qeh` MCP server (or `npx qeh kb search "<api or topic>"`). Do not write Playwright code from memory: Playwright ships breaking changes almost every month. Start from `knowledge/playwright/<version>/cheatsheet.md` and the verified examples in `patterns/`. A hook type-checks every test file you write against the installed Playwright; fix what it reports, never suppress it with `any`, `@ts-ignore` or casts.
 7. If `npx qeh kb status --strict` fails (stale or mismatched knowledge base), stop generating tests and ask for `npx qeh kb refresh`.
 
+## Working from plain language
+
+The person talks to you in plain language; you choose and run the harness commands. Prefer the `qeh` MCP tools (`qeh_run`, `qeh_discover`, `qeh_plan`, ...: one per command, same options as the CLI); fall back to `npx qeh <command> --json` in the shell. Before acting, read the app list (`qeh_app_list`) and `apps/<app>/app.config.ts` so you use real app, environment and role names; if more than one fits, ask which.
+
+| The person says | You run |
+| --- | --- |
+| "is everything set up?", "check the workspace" | `doctor` |
+| "add the billing app at https://..." | `app add` |
+| "explore / learn / map the app", "what pages are there?" | `discover` (tell them it can take minutes), then summarise `model/` |
+| "what rules did you find?", "approve rule R-12" | `rules list`; `rules set` only with the person's decision |
+| "what should we test?", "make a test plan" | `plan`, then summarise `specs/coverage-plan.md` |
+| "write tests for checkout" | `plan --draft-cases` or author cases, `render`, write step definitions, `gate all` |
+| "import these TestRail cases" | `import` (dry run), show the mapping, `--apply` only after approval |
+| "API tests from our OpenAPI" | `plan --from-spec` |
+| "run the smoke tests", "run what my change affects" | `run --profile smoke`; `run --profile pr --impact origin/main` |
+| "why did it fail?" | `triage`, then explain the groups and evidence |
+| "fix the broken test" | `heal bundle`, edit within the healing rules, `heal check`, `heal pr` |
+| "accessibility / performance / security check" | `audit --scopes ...` |
+| "compare with yesterday's run" | `results list`, `results diff` |
+| "set up CI" | `ci generate`, `ci validate` |
+| "clean up test data" | `data sweep --dry-run` first |
+
+Work in small steps and report what each result says: status, key numbers, files written. Read `--json` results, never guess them.
+
+### When a result is BLOCKED
+
+A BLOCKED result (exit code 2) lists `needs`. The harness changed nothing yet. Handle each need, then run the same command again:
+
+- `secret`: never ask the person to paste a secret into the chat and never read `.env`. Ask them to add `NAME=value` to `.env` themselves, or to run the command in their own terminal (in Claude Code: `! npx qeh <command>`), where it prompts without echo.
+- `input`: ask for the value, then pass it as the matching option.
+- `approval`: show the question and hint word for word, plus what you know about the risk. Pass the id in `approve` only after the person explicitly says yes to that item in this conversation. Never approve on their behalf, never pre-approve ids you have not shown them, and never use `*`. Every approval is logged to `.qeh/approvals.log`.
+
+Some steps need a person at a visible browser and cannot run as a tool: signing in for SSO or push/SMS MFA (`npx qeh auth login --app <app> --role <role>`) and `run --interactive`. Ask the person to run them in their terminal, then continue.
+
 ## Safety
 
 - Run `npx qeh guard target <app> <url> --action <action>` before navigating to a new host or doing anything other than reading. Hosts outside the allowlist are never touched.
@@ -92,3 +126,4 @@ Slash commands: `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-gener
 | `npx qeh guard scan [--staged]` | Scan for literal secrets |
 | `npx qeh guard target <app> <url>` | Check a host and action against policy |
 | `npx qeh app add <name> --url <url>` | Add another application |
+| `npx qeh auth login --app <app> --role <role>` | Sign in by hand (SSO, push/SMS MFA); the person runs this in their terminal |

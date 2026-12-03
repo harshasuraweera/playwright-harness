@@ -1,4 +1,6 @@
 import { createInterface } from 'node:readline';
+import type { Command } from 'commander';
+import { type CommandTool, commandTools, runTool, toArgv } from './catalog.ts';
 import { compileGate } from '../commands/gate.ts';
 import { redact } from '../core/redact.ts';
 import { search } from '../kb/search.ts';
@@ -43,7 +45,9 @@ async function call(root: string, name: string, args: Record<string, unknown>): 
   }
 }
 
-export function serveMcp(root: string, version: string): void {
+export function serveMcp(root: string, version: string, program?: Command, cli?: string): void {
+  const commands: CommandTool[] = program && cli ? commandTools(program) : [];
+  const byName = new Map(commands.map((t) => [t.name, t]));
   const send = (msg: unknown) => process.stdout.write(JSON.stringify(msg) + '\n');
   const rl = createInterface({ input: process.stdin });
   rl.on('line', async (line) => {
@@ -67,9 +71,15 @@ export function serveMcp(root: string, version: string): void {
         case 'ping':
           return reply({});
         case 'tools/list':
-          return reply({ tools: TOOLS });
+          return reply({ tools: [...TOOLS, ...commands.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))] });
         case 'tools/call': {
           const p = req.params as { name: string; arguments?: Record<string, unknown> };
+          const tool = byName.get(p.name);
+          if (tool) {
+            const res = await runTool(cli!, root, toArgv(tool, p.arguments ?? {}));
+            const text = res.stdout.trim() || res.stderr.trim() || `exit code ${res.code}`;
+            return reply({ content: [{ type: 'text', text: redact(text) }], isError: res.code === 1 });
+          }
           try {
             const result = await call(root, p.name, p.arguments ?? {});
             return reply({ content: [{ type: 'text', text: redact(JSON.stringify(result, null, 2)) }] });
