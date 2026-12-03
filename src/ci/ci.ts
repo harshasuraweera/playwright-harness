@@ -59,6 +59,8 @@ function view(cfg: AppConfig, pw: string, provider: Provider, l: Layout) {
   const shards = Array.from({ length: cfg.ci.shards }, (_, i) => i + 1);
   const h = l.harnessDir;
   return {
+    // The load scope's pinned k6 image tag doubles as the binary version CI installs.
+    k6Version: cfg.scopes.load.enabled ? /:(\d+\.\d+\.\d+)$/.exec(cfg.scopes.load.image)?.[1] ?? '' : '',
     wd: l.wd,
     prefix: l.prefix,
     harnessBuildGithub: h ? `      - name: Build the local harness (@qeh/core)\n        working-directory: ${h}\n        run: npm ci && npm run build` : '',

@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { containerRuntime, containerUrl } from '../core/container.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { APIResponse, Browser } from 'playwright-core';
@@ -137,13 +138,18 @@ interface ZapAlert { pluginid: string; alert: string; riskcode: string; confiden
 const ZAP_RISK: Record<string, Finding['severity']> = { '0': 'info', '1': 'low', '2': 'medium', '3': 'high' };
 const strip = (html = '') => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-export function zapFindings(report: { site?: { '@name'?: string; alerts?: ZapAlert[] }[] }): Finding[] {
+// Alerts about ZAP itself (for example "ZAP is Out of Date") describe the scanner, not the application.
+const SCANNER_ALERTS = new Set(['10116']);
+
+export function zapFindings(report: { site?: { '@name'?: string; alerts?: (ZapAlert & { alertRef?: string })[] }[] }): Finding[] {
   const out: Finding[] = [];
   for (const site of report.site ?? []) {
     for (const a of site.alerts ?? []) {
+      if (SCANNER_ALERTS.has(a.pluginid)) continue;
       const first = a.instances?.[0]?.uri;
       out.push({
-        id: `zap:${a.pluginid}:${first ? new URL(first).pathname : site['@name'] ?? ''}`,
+        // One plugin can raise several alerts (CSP directives), so the alert reference keeps IDs distinct.
+        id: `zap:${a.alertRef ?? a.pluginid}:${first ? new URL(first).pathname : site['@name'] ?? ''}`,
         severity: ZAP_RISK[a.riskcode] ?? 'info',
         title: a.alert,
         ...(first ? { page: new URL(first).pathname } : {}),
@@ -158,13 +164,11 @@ export function zapFindings(report: { site?: { '@name'?: string; alerts?: ZapAle
 
 function runZap(ctx: ScopeContext, dir: string): { findings: Finding[]; note: string } {
   const z = ctx.cfg.scopes.security.zap;
-  const docker = spawnSync('docker', ['info', '--format', '{{.ServerVersion}}'], { encoding: 'utf8' });
-  if (docker.status !== 0 || !docker.stdout.trim()) return { findings: [], note: 'ZAP skipped: Docker is not available (the scan needs a running Docker daemon)' };
-  // A target on this machine is reached from the container through the host gateway.
-  const target = new URL(ctx.env.baseUrl);
-  if (['127.0.0.1', 'localhost'].includes(target.hostname)) target.hostname = 'host.docker.internal';
-  const args = ['run', '--rm', '--add-host=host.docker.internal:host-gateway', '-v', `${dir}:/zap/wrk/:rw`, z.image, 'zap-baseline.py', '-t', target.href, '-J', 'zap-report.json', '-I'];
-  const r = spawnSync('docker', args, { encoding: 'utf8', timeout: 20 * 60_000 });
+  const rt = containerRuntime();
+  if (!rt) return { findings: [], note: 'ZAP skipped: no container runtime (Docker or nerdctl) is running' };
+  const target = containerUrl(ctx.env.baseUrl);
+  const args = ['run', '--rm', ...target.args, '-v', `${dir}:/zap/wrk/:rw`, z.image, 'zap-baseline.py', '-t', target.url, '-J', 'zap-report.json', '-I'];
+  const r = spawnSync(rt, args, { encoding: 'utf8', timeout: 20 * 60_000 });
   const report = readJson<{ site?: { alerts?: ZapAlert[] }[] }>(join(dir, 'zap-report.json'));
   if (!report) return { findings: [], note: `ZAP did not produce a report (exit ${r.status}): ${(r.stderr || r.stdout).trim().split('\n').slice(-1)[0] ?? ''}` };
   return { findings: zapFindings(report), note: `ZAP baseline with ${z.image}${/:stable$|:latest$/.test(z.image) ? ' (pin an exact tag for reproducible scans)' : ''}` };

@@ -58,6 +58,18 @@ const Scopes = z.strictObject({
     breakpoints: z.array(z.number().int().positive()),
   }),
   visual: z.strictObject({ enabled: z.boolean(), maxDiffPixelRatio: z.number().min(0).max(1), mask: z.array(z.string()) }),
+  // Server-side load tests with k6 (FR-PERF-05). Refused in production; capped in non-production (section 14).
+  load: z.strictObject({
+    enabled: z.boolean(),
+    vus: z.number().int().positive(),
+    duration: z.string().regex(/^\d+[smh]$/, 'like "1m"'),
+    rampUp: z.string().regex(/^\d+[smh]$/),
+    thresholds: z.strictObject({ p95: z.number().positive(), errorRate: z.number().min(0).max(1) }),
+    targets: z.array(z.string()), // paths; default: GET API operations without parameters, then the audit pages
+    role: z.string().optional(), // session to load-test signed-in endpoints with
+    limits: z.strictObject({ vus: z.number().int().positive(), duration: z.string().regex(/^\d+[smh]$/) }), // caps outside local environments
+    image: z.string(),
+  }),
   security: z.strictObject({
     enabled: z.boolean(),
     mode: z.enum(['passive', 'active']),
@@ -143,6 +155,7 @@ export const EffectiveAppConfig = z
       compatibility: z.enum(['fail', 'warn']),
       visual: z.enum(['fail', 'warn']),
       security: z.enum(['fail', 'warn']),
+      load: z.enum(['fail', 'warn']),
     }),
     models: z.record(z.string(), z.enum(['strongest', 'balanced', 'fast'])),
     profiles: z.record(

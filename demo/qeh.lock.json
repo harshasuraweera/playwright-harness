@@ -1,0 +1,8 @@
+{
+  "harness": "1.0.0",
+  "configSchema": 1,
+  "files": {
+    "tsconfig.json": "68dc6ebfd1792310873a4e7ec872bda1bd6c06a7ae91c0e8f0094e2ca41f9ed4",
+    "apps/todo/playwright.config.ts": "b8f610e0bafb51ce9d27776b296349ccdc22a507c048864b968af081fdc44349"
+  }
+}

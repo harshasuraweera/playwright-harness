@@ -215,4 +215,6 @@ const server = createServer(async (req, res) => {
   send(res, 404, page(req, 'Not found', '<p>Page not found.</p>'));
 });
 
-server.listen(port, '127.0.0.1', () => console.log(`refapp listening on http://127.0.0.1:${port}`));
+// HOST=0.0.0.0 lets containers (ZAP, k6) reach the app through the host gateway.
+const host = process.env.HOST ?? '127.0.0.1';
+server.listen(port, host, () => console.log(`refapp listening on http://${host}:${port}`));

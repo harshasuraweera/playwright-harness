@@ -20,13 +20,19 @@
       {
         "matcher": "mcp__playwright(-test)?__browser_navigate",
         "hooks": [
-          { "type": "command", "command": "node node_modules/@qeh/core/dist/cli.js hook pre-navigate" }
+          {
+            "type": "command",
+            "command": "node node_modules/@qeh/core/dist/cli.js hook pre-navigate"
+          }
         ]
       },
       {
         "matcher": "Bash",
         "hooks": [
-          { "type": "command", "command": "node node_modules/@qeh/core/dist/cli.js hook pre-bash" }
+          {
+            "type": "command",
+            "command": "node node_modules/@qeh/core/dist/cli.js hook pre-bash"
+          }
         ]
       }
     ],
@@ -34,7 +40,19 @@
       {
         "matcher": "Write|Edit|MultiEdit",
         "hooks": [
-          { "type": "command", "command": "node node_modules/@qeh/core/dist/cli.js hook post-edit" }
+          {
+            "type": "command",
+            "command": "node node_modules/@qeh/core/dist/cli.js hook post-edit"
+          }
+        ]
+      },
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node node_modules/@qeh/core/dist/cli.js hook log"
+          }
         ]
       }
     ]

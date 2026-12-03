@@ -1,6 +1,6 @@
 {
   "name": "@qeh/core",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "AI QE Harness: drop-in Playwright quality engineering workspace driven by Claude",
   "license": "Apache-2.0",
   "type": "module",
@@ -40,7 +40,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
-    "qeh": "node src/cli.ts"
+    "qeh": "node src/cli.ts",
+    "prepare": "npm run build"
   },
   "dependencies": {
     "@cucumber/cucumber-expressions": "19.0.0",
@@ -62,5 +63,19 @@
   },
   "peerDependencies": {
     "@playwright/test": ">=1.65.0"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/harshasuraweera/pw-harness.git"
+  },
+  "keywords": [
+    "playwright",
+    "testing",
+    "qa",
+    "claude",
+    "bdd",
+    "accessibility",
+    "lighthouse",
+    "k6"
+  ]
 }
