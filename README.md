@@ -38,6 +38,8 @@ npx qeh run --app shop --profile smoke
 
 To update a workspace after pulling a newer harness: re-run `npm run pack:local` (option B only), then `npm install` and `npx qeh upgrade` in the workspace.
 
+Then open the workspace in Claude Code and ask in plain language, for example "learn how the shop works as a customer" or "run the smoke tests". Claude picks and runs the harness commands; the tests it produces are plain Playwright and run in CI without AI. See [docs/claude-guide.md](docs/claude-guide.md).
+
 `qeh init` pins the current Playwright, installs Chromium, writes the workspace layout, builds the version-matched knowledge base and installs the agents, skills and slash commands for Claude Code. Open the workspace in Claude Code and use `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-generate`, `/qe-run`, `/qe-audit`, `/qe-triage` or `/qe-heal`.
 
 ## How it works

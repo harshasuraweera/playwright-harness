@@ -1132,13 +1132,15 @@ npx qeh agents build
 
 ### qeh mcp
 
-What it does: Serves the `kb_search`, `kb_status` and `gate_compile` tools over MCP on standard input and output. It does not print a result envelope and runs until the client disconnects.
+What it does: Serves every `qeh` command as an MCP tool (`qeh_run`, `qeh_discover`, `qeh_plan`, ... with the same options as the CLI, plus `approve`), and the in-process `kb_search`, `kb_status` and `gate_compile` tools, over MCP on standard input and output. Each command tool runs `qeh --json <command>` in the workspace without a terminal, so a command that needs a person returns BLOCKED with `needs`. `auth login` is not offered as a tool because it needs a visible browser. It does not print a result envelope and runs until the client disconnects.
 
-When to use it: Started by Claude Code through `.mcp.json`; you rarely run it by hand.
+When to use it: Started by Claude Code through `.mcp.json`, or by Claude Desktop through its config (see the [Claude guide](claude-guide.md)); you rarely run it by hand.
 
 Prerequisites: A workspace and a built knowledge base.
 
-Options: none.
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--workspace <dir>` | found from the current folder | Workspace to serve, for clients that do not set the working folder |
 
 Output: MCP messages on stdout.
 
