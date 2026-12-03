@@ -130,10 +130,10 @@ function runDirs(envDir: string): string[] {
   return existsSync(envDir) ? readdirSync(envDir).filter((d) => /^\d{8}T\d{6}Z-/.test(d)).sort() : [];
 }
 
-export interface TriageOptions { app: string; run?: string; flakeWindow?: number; flakeThreshold?: number }
+export interface TriageOptions { app: string; env?: string; run?: string; flakeWindow?: number; flakeThreshold?: number }
 
 export async function triage(root: string, opts: TriageOptions): Promise<PrimitiveResult> {
-  const cfg = await loadAppConfig(root, opts.app);
+  const cfg = await loadAppConfig(root, opts.app, { env: opts.env });
   const appDir = join(root, 'apps', opts.app);
   const envDir = join(appDir, 'results', cfg.defaultEnvironment);
   const runs = runDirs(envDir).filter((d) => existsSync(join(envDir, d, 'functional', 'results.json')));

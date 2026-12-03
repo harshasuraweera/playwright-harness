@@ -41,7 +41,7 @@ export async function audit(root: string, opts: AuditOptions): Promise<Primitive
   // Configuration drives the audit: only enabled scopes run unless scopes are named explicitly.
   const enabled = AUDIT_SCOPES.filter((s) => cfg.scopes[s].enabled);
   const scopes = opts.scopes ?? enabled;
-  if (!scopes.length) return { primitive: 'audit', status: 'ok', warnings: ['no audit scopes are enabled in app.config.ts; enable them under scopes or pass --scopes'] };
+  if (!scopes.length) return { primitive: 'audit', status: 'warn', warnings: ['no audit scopes are enabled in app.config.ts; enable them under scopes or pass --scopes'] };
   const runId = newRunId();
   const runRoot = join(appDir, 'results', envName, runId);
   const scopeDir = (s: ScopeName) => { const d = join(runRoot, s); mkdirSync(d, { recursive: true }); return d; };

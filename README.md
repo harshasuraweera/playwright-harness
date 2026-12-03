@@ -6,14 +6,37 @@ The [user guide](docs/user-guide.md) walks through the whole workflow end to end
 
 ## Quick start
 
+The harness is installed from a local clone; it is not published to the npm registry. Build it once, then create workspaces from any empty folder.
+
 ```sh
 git clone https://github.com/harshasuraweera/pw-harness.git && cd pw-harness
 npm install                      # builds dist/ through the prepare script
-node dist/cli.js init ../my-qe --app shop --url https://staging.shop.example/
-cd ../my-qe
+```
+
+Option A, a global `qeh` command that runs from the clone (changes in the clone apply immediately):
+
+```sh
+npm link                         # once, from the clone
+mkdir my-qe && cd my-qe
+qeh init --app shop --url https://staging.shop.example/
+```
+
+Option B, a packed tarball (a fixed snapshot, nothing global; also works on machines without the clone):
+
+```sh
+npm run pack:local               # writes ~/.qeh/qeh-core-<version>.tgz
+mkdir my-qe && cd my-qe
+npx --yes --package ~/.qeh/qeh-core-1.0.0.tgz qeh init --app shop --url https://staging.shop.example/
+```
+
+With option A the workspace depends on the clone (`file:` path); with option B it depends on the tarball in `~/.qeh/` (set `QEH_HOME` to use another folder), so keep that file in place. `--core <spec>` overrides either. Then:
+
+```sh
 npx qeh doctor                   # tools, config, layout, secrets, knowledge base
 npx qeh run --app shop --profile smoke
 ```
+
+To update a workspace after pulling a newer harness: re-run `npm run pack:local` (option B only), then `npm install` and `npx qeh upgrade` in the workspace.
 
 `qeh init` pins the current Playwright, installs Chromium, writes the workspace layout, builds the version-matched knowledge base and installs the agents, skills and slash commands for Claude Code. Open the workspace in Claude Code and use `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-generate`, `/qe-run`, `/qe-audit`, `/qe-triage` or `/qe-heal`.
 
@@ -32,19 +55,30 @@ Canonical cases (`apps/<app>/cases/**/*.case.yaml`) are the source of truth. Tes
 
 ## Commands
 
-| Area | Commands |
-| --- | --- |
-| Workspace | `init`, `app add`, `doctor`, `upgrade`, `agents build`, `stop` |
-| Knowledge base | `kb refresh [--pr]`, `kb search`, `kb status [--strict]`, `kb verify`, `kb sync-agents`, `mcp` |
-| Intake | `import`, `cases list/validate`, `discover`, `rules list/set`, `plan [--draft-cases \| --from-spec]` |
-| Tests | `render [--style] [--check]`, `run [--profile] [--impact] [--shuffle] [--shard]`, `gate compile/static/stability/isolation/review/all`, `review` |
-| Scopes | `audit`, `a11y-accept` |
-| Results and data | `results list/diff/prune/merge`, `data seed/sweep/catalog` |
-| Maintenance | `triage`, `triage-file`, `heal bundle/check/pr`, `sync testrail` |
-| Safety | `guard scan [--staged]`, `guard target` |
-| CI | `ci generate`, `ci validate` |
+| Command | Purpose | When to use |
+| --- | --- | --- |
+| `init`, `app add`, `app list` | Scaffold a workspace; add or list applications | Once per product; when adding an application |
+| `doctor` | Validate tools, config, layout, secrets and knowledge base | After setup, after every config change |
+| `upgrade` | Move the workspace to the installed harness version | After updating the harness |
+| `kb refresh/search/status/verify/sync-agents` | Version-matched Playwright knowledge base | After Playwright upgrades; before writing code; `status --strict` in CI |
+| `import`, `cases list/validate` | Import existing cases; inspect and validate them | When cases already exist (UC-1) |
+| `auth login` | Save a hand-made sign-in per role | Push/SMS MFA or SSO roles |
+| `discover`, `stop`, `rules list/set` | Crawl the app, build the model and rule hypotheses; approve rules | Undocumented applications (UC-2) |
+| `plan` | Coverage plan, draft cases, API cases from OpenAPI | After discovery or with a spec (UC-3) |
+| `render` | Render cases to Playwright specs and Gherkin features | After cases or steps change; `--check` in CI |
+| `gate ...`, `review` | Quality gates G1-G9 and review verdicts | Before merging generated tests |
+| `run` | Run tests through Playwright Test | Locally and in CI with a profile |
+| `audit`, `a11y-accept` | Non-functional scopes; accept accessibility debt | Scheduled or pre-release audits |
+| `results list/diff/merge/prune` | Inspect, compare, merge and prune runs | After runs; after sharded CI |
+| `data seed/sweep/catalog` | Seed, clean up and catalog test data | Before runs; scheduled clean-up |
+| `triage`, `triage-file`, `heal bundle/check/pr`, `sync testrail` | Classify failures, file defects, heal tests, report to TestRail | After a failing run |
+| `guard scan/target` | Secret scan; allowlist and environment-class check | Pre-commit; before new targets |
+| `ci generate/validate` | Write and validate pipelines | CI setup and changes |
+| `agents build`, `mcp` | Compose qe-* agents; serve tools over MCP | After model-policy changes; started by Claude Code |
 
-Every command takes `--json` for structured output and writes one redacted line to `.qeh/logs/`.
+Every command takes `--json` for structured output and writes one redacted line to `.qeh/logs/`. See [docs/commands.md](docs/commands.md) for the full reference: prerequisites, options, outputs and examples for each command.
+
+When a command lacks data or reaches a step a person must sign off, it stops before changing anything and reports BLOCKED with what it needs. In a terminal it asks and continues; in CI it exits with code 2 and lists approval ids for `--approve` (see [Missing data and approvals](docs/commands.md#missing-data-and-approvals)).
 
 ## Safety by construction
 

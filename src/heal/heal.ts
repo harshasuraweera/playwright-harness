@@ -8,6 +8,7 @@ import { loadAppConfig } from '../config/load.ts';
 import { json, readJson, writeIfChanged } from '../core/fsutil.ts';
 import { type Check, type PrimitiveResult, worst } from '../core/result.ts';
 import { loadTypeScript } from '../kb/api-surface.ts';
+import { approvalNeed, blocked } from '../core/needs.ts';
 import { classify, readFailures } from '../triage/triage.ts';
 
 // Healing primitives (FR-HEAL-01..05). The healer agent proposes the patch; these primitives give it the
@@ -19,8 +20,8 @@ const healDir = (root: string, app: string, caseId: string) => join(root, 'apps'
 
 // ---- Evidence bundle (FR-HEAL-01) ----
 
-export async function healBundle(root: string, app: string, runId: string | undefined, caseId: string): Promise<PrimitiveResult> {
-  const cfg = await loadAppConfig(root, app);
+export async function healBundle(root: string, app: string, runId: string | undefined, caseId: string, env?: string): Promise<PrimitiveResult> {
+  const cfg = await loadAppConfig(root, app, { env });
   const appDir = join(root, 'apps', app);
   const envDir = join(appDir, 'results', cfg.defaultEnvironment);
   const runs = existsSync(envDir) ? readdirSync(envDir).filter((d) => existsSync(join(envDir, d, 'functional', 'results.json'))).sort() : [];
@@ -141,8 +142,12 @@ export function healCheck(root: string, app: string, base?: string): PrimitiveRe
 
 // ---- Delivery (FR-HEAL-05) ----
 
-export function healPr(root: string, app: string, caseId: string, reason: string): PrimitiveResult {
+export async function healPr(root: string, app: string, caseId: string, reason: string): Promise<PrimitiveResult> {
   const dir = healDir(root, app, caseId);
+  if ((await loadAppConfig(root, app)).approvals.heals === 'required') {
+    const b = blocked('heal pr', [approvalNeed(`heal-${caseId}`, `Create a branch, commit and push the heal for ${caseId} (${reason})?`, `review the diff and apps/${app}/.qeh/heal/${caseId}/bundle.md first`)]);
+    if (b) return b;
+  }
   const state = readJson<{ attempts: number }>(join(dir, 'attempts.json')) ?? { attempts: 0 };
   if (state.attempts >= MAX_ATTEMPTS) return { primitive: 'heal pr', status: 'fail', errors: [`${caseId} has had ${MAX_ATTEMPTS} heal attempts; stop and report what was tried`] };
   const check = checkPatch(root, app);

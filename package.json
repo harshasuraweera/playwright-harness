@@ -41,6 +41,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
     "qeh": "node src/cli.ts",
+    "pack:local": "node scripts/pack-local.mjs",
     "prepare": "npm run build"
   },
   "dependencies": {
