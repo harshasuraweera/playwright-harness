@@ -21,6 +21,7 @@
   ".claude/skills/gherkin-authoring/SKILL.md": "13b94e894932fb14f2b8ea705c1316c5886eaf241ada9e441e30c0e6b2f5a40c",
   ".claude/skills/healing-rules/SKILL.md": "2062623ce653105dc0f847e7121fbba90fed998fac05ab32510bb717291e91ac",
   ".claude/skills/kb-maintenance/SKILL.md": "cbe89e829cf204ead37e1b428e4a80fdfa840f7b1593c8fb3fe031e8e2e57712",
+  ".claude/skills/load-testing-k6/SKILL.md": "bec0a37ed6b9440ab88a13c5a48071d32d51c696977eba9a5db2fe502eefb7da",
   ".claude/skills/openapi-api-testing/SKILL.md": "cebe546138d402936d5933d93883240c0c239749885215f583c2727874f82157",
   ".claude/skills/performance-lighthouse/SKILL.md": "c8917d64857f9b253daf0b2e5aa2bae1be202a093d235e799578edf4a9a1e673",
   ".claude/skills/playwright-conventions/SKILL.md": "a23456d5aa5275e64cf77de06775b1e7b4312387dbc00550ddd16cda0ef7f9cf",

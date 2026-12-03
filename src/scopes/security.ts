@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { containerRuntime, containerUrl } from '../core/container.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { APIResponse, Browser } from 'playwright-core';
@@ -129,6 +131,49 @@ async function sessionChecks(browser: Browser, ctx: ScopeContext, role: string, 
   return out;
 }
 
+// ---- OWASP ZAP baseline (FR-SEC-05) ----
+
+interface ZapAlert { pluginid: string; alert: string; riskcode: string; confidence?: string; count?: string; cweid?: string; wascid?: string; solution?: string; instances?: { uri: string; method?: string }[] }
+
+const ZAP_RISK: Record<string, Finding['severity']> = { '0': 'info', '1': 'low', '2': 'medium', '3': 'high' };
+const strip = (html = '') => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+// Alerts about ZAP itself (for example "ZAP is Out of Date") describe the scanner, not the application.
+const SCANNER_ALERTS = new Set(['10116']);
+
+export function zapFindings(report: { site?: { '@name'?: string; alerts?: (ZapAlert & { alertRef?: string })[] }[] }): Finding[] {
+  const out: Finding[] = [];
+  for (const site of report.site ?? []) {
+    for (const a of site.alerts ?? []) {
+      if (SCANNER_ALERTS.has(a.pluginid)) continue;
+      const first = a.instances?.[0]?.uri;
+      out.push({
+        // One plugin can raise several alerts (CSP directives), so the alert reference keeps IDs distinct.
+        id: `zap:${a.alertRef ?? a.pluginid}:${first ? new URL(first).pathname : site['@name'] ?? ''}`,
+        severity: ZAP_RISK[a.riskcode] ?? 'info',
+        title: a.alert,
+        ...(first ? { page: new URL(first).pathname } : {}),
+        standard: `ZAP ${a.pluginid}${a.cweid && a.cweid !== '-1' ? `; CWE-${a.cweid}` : ''}${a.wascid && a.wascid !== '-1' ? `; WASC-${a.wascid}` : ''}`,
+        detail: `${a.count ?? a.instances?.length ?? 1} instance(s)${first ? `, e.g. ${a.instances![0]!.method ?? 'GET'} ${first}` : ''}. ${strip(a.solution).slice(0, 160)}`,
+        evidence: { instances: (a.instances ?? []).slice(0, 5) },
+      });
+    }
+  }
+  return out;
+}
+
+function runZap(ctx: ScopeContext, dir: string): { findings: Finding[]; note: string } {
+  const z = ctx.cfg.scopes.security.zap;
+  const rt = containerRuntime();
+  if (!rt) return { findings: [], note: 'ZAP skipped: no container runtime (Docker or nerdctl) is running' };
+  const target = containerUrl(ctx.env.baseUrl);
+  const args = ['run', '--rm', ...target.args, '-v', `${dir}:/zap/wrk/:rw`, z.image, 'zap-baseline.py', '-t', target.url, '-J', 'zap-report.json', '-I'];
+  const r = spawnSync(rt, args, { encoding: 'utf8', timeout: 20 * 60_000 });
+  const report = readJson<{ site?: { alerts?: ZapAlert[] }[] }>(join(dir, 'zap-report.json'));
+  if (!report) return { findings: [], note: `ZAP did not produce a report (exit ${r.status}): ${(r.stderr || r.stdout).trim().split('\n').slice(-1)[0] ?? ''}` };
+  return { findings: zapFindings(report), note: `ZAP baseline with ${z.image}${/:stable$|:latest$/.test(z.image) ? ' (pin an exact tag for reproducible scans)' : ''}` };
+}
+
 export async function security(ctx: ScopeContext): Promise<ScopeResult> {
   const cfg = ctx.cfg.scopes.security;
   const gate = checkScopeFile(ctx);
@@ -222,6 +267,13 @@ export async function security(ctx: ScopeContext): Promise<ScopeResult> {
     const protectedPath = Object.entries(access).find(([, a]) => a.anonymous === 'login')?.[0];
     const sample = protectedPath ? ctx.model!.pages[protectedPath]?.sample ?? protectedPath : undefined;
     for (const role of Object.keys(ctx.cfg.roles)) findings.push(...(await sessionChecks(browser, ctx, role, sample)));
+
+    // Optional ZAP baseline: passive spidering and checks, within the same signed-off scope.
+    if (cfg.zap.enabled) {
+      const zap = runZap(ctx, ctx.scopeDir('security'));
+      findings.push(...zap.findings);
+      notes.push(zap.note);
+    }
 
     // Benign active probes (FR-SEC-04): only with mode active, a scope file allowing it, and never in production.
     if (cfg.mode === 'active') {

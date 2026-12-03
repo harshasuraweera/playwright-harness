@@ -177,10 +177,10 @@ export async function stabilityGate(root: string, app: string, cases: string[], 
   };
 }
 
-export async function isolationGate(root: string, app: string, cases: string[], seed = randomBytes(4).toString('hex')): Promise<PrimitiveResult> {
+export async function isolationGate(root: string, app: string, cases: string[], seed = String(randomBytes(4).readUInt32BE(0))): Promise<PrimitiveResult> {
   const checks: Check[] = [];
   // Each case alone, in a seeded shuffled order: exposes order and shared-data dependencies.
-  let x = parseInt(seed, 16) || 1;
+  let x = Number(seed) % 2 ** 31 || 1;
   const order = [...cases].sort().map((c) => ({ c, k: (x = (x * 1103515245 + 12345) % 2 ** 31) })).sort((a, b) => a.k - b.k).map((o) => o.c);
   for (const id of order) {
     const r = await run(root, { app, grep: grepFor([id]), extra: ['--retries=0', '--workers=1'] });
@@ -188,6 +188,9 @@ export async function isolationGate(root: string, app: string, cases: string[], 
   }
   const all = await run(root, { app, grep: grepFor(cases), extra: ['--retries=0', '--fully-parallel'] });
   checks.push({ id: 'G5:parallel', status: all.status === 'ok' ? 'ok' : 'fail', message: `${cases.length} case(s) together in parallel` });
+  // Playwright's own shuffle (1.64+): files and parallel tests in a random order within one run, same seed.
+  const shuffled = await run(root, { app, grep: grepFor(cases), shuffle: seed, extra: ['--retries=0', '--fully-parallel'] });
+  checks.push({ id: 'G5:shuffled', status: shuffled.status === 'ok' ? 'ok' : 'fail', message: `${cases.length} case(s) together in a shuffled order (seed ${seed}; reproduce with qeh run --shuffle ${seed})` });
   return { primitive: 'gate isolation', status: worst(checks.map((c) => c.status)), data: { seed, order }, checks };
 }
 

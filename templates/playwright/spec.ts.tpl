@@ -7,14 +7,14 @@ import { {{names}} } from '{{from}}';
 
 test.describe({{describe}}, () => {
 {{#if fixme}}
-  test.fixme({{title}}, { tag: {{tags}}, annotation: {{annotations}} }, async () => {
+  test.fixme({{title}}, { tag: {{tags}}, annotation: {{annotations}}{{lockOption}} }, async () => {
     // Waiting for step definitions in tests/steps for the steps marked below.
 {{#each steps}}
     // {{label}}{{#if unbound}}  (no step definition){{/if}}
 {{/each}}
   });
 {{else}}
-  test({{title}}, { tag: {{tags}}, annotation: {{annotations}} }, async ({{fixtures}}) => {
+  test({{title}}, { tag: {{tags}}, annotation: {{annotations}}{{lockOption}} }, async ({{fixtures}}) => {
 {{#each steps}}
     await test.step({{labelJson}}, async () => {
       await {{call}};

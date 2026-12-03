@@ -34,6 +34,12 @@ jobs:
       - uses: actions/checkout@v4
 {{harnessBuildGithub}}
       - run: npm ci
+{{#if k6Version}}
+      # The load scope runs k6; container jobs have no Docker, so the pinned k6 binary is installed instead.
+      - uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: {{k6Version}}
+{{/if}}
       - name: Audit
         run: npx qeh audit --app {{app}}
       - name: Job summary

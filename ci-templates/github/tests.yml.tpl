@@ -117,4 +117,5 @@ jobs:
             {{prefix}}apps/{{app}}/results/{{env}}/*/functional/junit.xml
             {{prefix}}apps/{{app}}/results/{{env}}/*/functional/summary.*
             {{prefix}}apps/{{app}}/results/{{env}}/*/triage.*
+            {{prefix}}.qeh/logs/
           retention-days: {{retentionDays}}

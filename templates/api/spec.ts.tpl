@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import { ApiSession } from '@qeh/core/api';
 
 test.describe({{describe}}, () => {
-  test({{title}}, { tag: {{tags}}, annotation: {{annotations}} }, async ({ playwright, baseURL }) => {
+  test({{title}}, { tag: {{tags}}, annotation: {{annotations}}{{lockOption}} }, async ({ playwright, baseURL }) => {
     const api = new ApiSession(playwright, baseURL!, {{server}}, {{security}});
     try {
 {{#each steps}}

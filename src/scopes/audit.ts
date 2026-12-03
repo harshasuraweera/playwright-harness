@@ -15,10 +15,11 @@ import { compatibility } from './compatibility.ts';
 import { performance } from './performance.ts';
 import { security } from './security.ts';
 import { visual } from './visual.ts';
+import { load } from './load.ts';
 
 // Audit mode (M4): read-only scope verdicts with evidence, in the shared result schema.
 
-export const AUDIT_SCOPES = ['performance', 'accessibility', 'compatibility', 'visual', 'security'] as const;
+export const AUDIT_SCOPES = ['performance', 'accessibility', 'compatibility', 'visual', 'security', 'load'] as const;
 export type AuditScope = (typeof AUDIT_SCOPES)[number];
 
 export interface AuditOptions {
@@ -63,6 +64,7 @@ export async function audit(root: string, opts: AuditOptions): Promise<Primitive
         : s === 'accessibility' ? await accessibility(ctx)
         : s === 'compatibility' ? await compatibility(ctx, opts.grep)
         : s === 'visual' ? await visual(ctx, opts.updateBaselines)
+        : s === 'load' ? await load(ctx)
         : await security(ctx);
     } catch (e) {
       r = { scope: s, verdict: 'fail', summary: `The ${s} scope failed to run: ${(e as Error).message.split('\n')[0]}`, findings: [] };

@@ -1,0 +1,15 @@
+# Changelog
+
+## 1.0.0 (2026-12-03)
+
+First complete release against the requirements specification; acceptance criteria AC-01 to AC-12 are met, with AC-08 run on GitHub Actions and validated for GitLab CI and Jenkins.
+
+- Workspace: `init`, `app add`, `doctor`, `upgrade` with `qeh.lock.json`, layered typed configuration, safety guard and hooks.
+- Knowledge base: version-matched Playwright docs, API surface, release notes, verified patterns, search, MCP server, compile gate, agent-definition sync, refresh pull requests.
+- Intake: TestRail and generic import with mapping approval and diff-aware re-import; discovery with rule hypotheses, risk map and permission matrix; coverage plans; API cases from OpenAPI or Swagger 2.
+- Tests: deterministic rendering to Playwright specs and Gherkin (any Cucumber dialect) from one step library; API tests with schema validation; named locks; quality gates G1 to G9 with reviews.
+- Execution: `run` with profiles, sharding and merged reports, impact selection, shuffle with a recorded seed, sessions per role, artifact scrubbing, structured logs.
+- Scopes: performance (Lighthouse), load (k6), accessibility (axe, keyboard, reflow, baseline), compatibility and mobile, visual, security baseline with optional ZAP, in one result schema with a per-scope policy.
+- Maintenance: triage with root-cause grouping and defect drafts, healing primitives that enforce the healing rules, TestRail, GitHub Issues and Jira sync, test-data seed, sweep and catalog.
+- Documentation: README and an end-to-end user guide with a full command and configuration reference.
+- CI: generated and validated pipelines for GitHub Actions, GitLab CI and Jenkins, including workspaces in a repository subfolder; the harness's own CI with golden-file tests and AC-01.

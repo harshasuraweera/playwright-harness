@@ -30,6 +30,11 @@ Declare fields and assign them in the constructor (field initialisers that read 
 - Files: kebab-case. Exports: camelCase verbs (`addTodo`, `listShows`).
 - Rendered tests carry `@<case-id>`, `@priority-<p>`, rule IDs and case tags; profiles select by tag (`@smoke`).
 
+## Shared resources and order
+
+- Cases that must not run at the same time (a shared account, a global setting) get `data: { lock: <name> }` in the case file; rendered tests carry Playwright's named `lock` option.
+- `npx qeh run --shuffle` runs in a random order and prints the seed; `--shuffle <seed>` reproduces it. Gate G5 includes a shuffled run.
+
 ## Forbidden (gate G3)
 
 `waitForTimeout`; `test.only`; `.nth()` or `force: true` without a comment giving the reason; positional CSS (`:nth-child`) and indexed XPath; empty catch blocks; `as any`; `@ts-ignore`; `test.skip` without a ticket key.

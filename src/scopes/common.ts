@@ -8,7 +8,7 @@ import type { AppModel } from '../discover/infer.ts';
 // One result schema for every scope and every CI provider (FR-RES-04).
 export const RESULT_SCHEMA_VERSION = 1;
 export type Severity = 'info' | 'low' | 'medium' | 'high';
-export type ScopeName = 'functional' | 'api' | 'performance' | 'accessibility' | 'compatibility' | 'visual' | 'security';
+export type ScopeName = 'functional' | 'api' | 'performance' | 'accessibility' | 'compatibility' | 'visual' | 'security' | 'load';
 
 export interface Finding {
   id: string; // stable key, e.g. "a11y:color-contrast:/cart:main p"

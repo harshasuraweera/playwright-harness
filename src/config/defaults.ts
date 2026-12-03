@@ -14,7 +14,8 @@ export const HARNESS_DEFAULTS = {
     accessibility: { enabled: false, standard: 'wcag22aa', baseline: 'a11y-baseline.json', keyboard: true, reflow: true },
     compatibility: { enabled: true, browsers: ['chromium'], devices: [], breakpoints: [320, 768, 1024, 1440] },
     visual: { enabled: false, maxDiffPixelRatio: 0.01, mask: [] },
-    security: { enabled: false, mode: 'passive', allowlist: [], scopeFile: 'security-scope.yaml', failOn: 'medium' },
+    load: { enabled: false, vus: 10, duration: '1m', rampUp: '30s', thresholds: { p95: 800, errorRate: 0.01 }, targets: [], limits: { vus: 50, duration: '10m' }, image: 'grafana/k6:2.4.0' },
+    security: { enabled: false, mode: 'passive', allowlist: [], scopeFile: 'security-scope.yaml', failOn: 'medium', zap: { enabled: false, image: 'ghcr.io/zaproxy/zaproxy:2.16.1' } },
   },
   discovery: { maxPages: 200, depth: 5, minutes: 10, roles: [], loginUrl: '/login', logoutUrl: '/logout', startPaths: ['/'], exclude: [], allowProduction: false },
   approvals: { rules: 'required', plan: 'required', baselines: 'required', heals: 'required' },
@@ -24,9 +25,10 @@ export const HARNESS_DEFAULTS = {
   trackers: {},
   data: { olderThanHours: 24, sweep: [] },
   impact: { map: [] },
+  gherkin: { language: 'en' },
   results: { keepRuns: 20 },
   audit: { pages: [] },
-  policy: { functional: 'fail', api: 'fail', performance: 'fail', accessibility: 'fail', compatibility: 'fail', visual: 'fail', security: 'fail' },
+  policy: { functional: 'fail', api: 'fail', performance: 'fail', accessibility: 'fail', compatibility: 'fail', visual: 'fail', security: 'fail', load: 'fail' },
   // Model policy per agent role (FR-AGT-06): strongest -> opus, balanced -> sonnet, fast -> haiku.
   models: {
     orchestrator: 'strongest', importer: 'balanced', analyst: 'strongest', planner: 'strongest', generator: 'balanced',

@@ -1,4 +1,4 @@
-# qeh:generated ci provider=github app=todo hash=5200aea557f9b1d4
+# qeh:generated ci provider=github app=todo hash=5df9e14450a03c56
 # Regenerate with "npx qeh ci generate --provider github". Test logic lives in qeh, not here (FR-CI-01).
 name: qeh todo tests
 
@@ -121,4 +121,5 @@ jobs:
             demo/apps/todo/results/staging/*/functional/junit.xml
             demo/apps/todo/results/staging/*/functional/summary.*
             demo/apps/todo/results/staging/*/triage.*
+            demo/.qeh/logs/
           retention-days: 14

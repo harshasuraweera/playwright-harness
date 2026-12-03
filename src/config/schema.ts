@@ -58,12 +58,26 @@ const Scopes = z.strictObject({
     breakpoints: z.array(z.number().int().positive()),
   }),
   visual: z.strictObject({ enabled: z.boolean(), maxDiffPixelRatio: z.number().min(0).max(1), mask: z.array(z.string()) }),
+  // Server-side load tests with k6 (FR-PERF-05). Refused in production; capped in non-production (section 14).
+  load: z.strictObject({
+    enabled: z.boolean(),
+    vus: z.number().int().positive(),
+    duration: z.string().regex(/^\d+[smh]$/, 'like "1m"'),
+    rampUp: z.string().regex(/^\d+[smh]$/),
+    thresholds: z.strictObject({ p95: z.number().positive(), errorRate: z.number().min(0).max(1) }),
+    targets: z.array(z.string()), // paths; default: GET API operations without parameters, then the audit pages
+    role: z.string().optional(), // session to load-test signed-in endpoints with
+    limits: z.strictObject({ vus: z.number().int().positive(), duration: z.string().regex(/^\d+[smh]$/) }), // caps outside local environments
+    image: z.string(),
+  }),
   security: z.strictObject({
     enabled: z.boolean(),
     mode: z.enum(['passive', 'active']),
     allowlist: z.array(z.string()),
     scopeFile: z.string(),
     failOn: z.enum(['low', 'medium', 'high']),
+    // Optional OWASP ZAP baseline scan in a container (FR-SEC-05); pin an exact image tag (NFR-DET-01).
+    zap: z.strictObject({ enabled: z.boolean(), image: z.string() }),
   }),
 });
 
@@ -106,6 +120,8 @@ export const EffectiveAppConfig = z
       retentionDays: z.number().int().positive(),
       branch: z.string(), // the main branch: merges run regression
     }),
+    // Gherkin output (FR-TD-04): feature keywords in this language (Cucumber dialect code, e.g. en, de, fr).
+    gherkin: z.strictObject({ language: z.string().regex(/^[a-z]{2,3}(-[a-z0-9]+)*$/i) }),
     // Impact selection (FR-EXE-06): application source paths (globs from the repository root) to routes or tags.
     impact: z.strictObject({
       map: z.array(z.strictObject({ paths: z.array(z.string()).min(1), routes: z.array(z.string()).optional(), tags: z.array(z.string()).optional() })),
@@ -139,6 +155,7 @@ export const EffectiveAppConfig = z
       compatibility: z.enum(['fail', 'warn']),
       visual: z.enum(['fail', 'warn']),
       security: z.enum(['fail', 'warn']),
+      load: z.enum(['fail', 'warn']),
     }),
     models: z.record(z.string(), z.enum(['strongest', 'balanced', 'fast'])),
     profiles: z.record(

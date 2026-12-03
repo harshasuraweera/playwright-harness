@@ -25,6 +25,7 @@ import { mergeShards } from './commands/run.ts';
 import { healBundle, healCheck, healPr } from './heal/heal.ts';
 import { fileDefect, syncTestRail } from './sync/sync.ts';
 import { triage } from './triage/triage.ts';
+import { logPrimitive, logToolCall } from './core/log.ts';
 import { recordLock, upgrade } from './upgrade/upgrade.ts';
 import { catalog, seed, sweep } from './data/data.ts';
 import { diffResults, listResults, pruneResults } from './results/results.ts';
@@ -51,11 +52,17 @@ function workspace(): string {
 }
 
 async function action(fn: () => Promise<PrimitiveResult> | PrimitiveResult, name: string): Promise<void> {
+  const t0 = Date.now();
+  let result: PrimitiveResult;
   try {
-    emit(await fn(), asJson());
+    result = await fn();
   } catch (e) {
-    emit({ primitive: name, status: 'fail', errors: [(e as Error).message] }, asJson());
+    result = { primitive: name, status: 'fail', errors: [(e as Error).message] };
   }
+  emit(result, asJson());
+  // Every primitive run leaves one structured, redacted log line in the workspace (NFR-OBS-01).
+  const root = findWorkspaceRoot();
+  if (root) logPrimitive(root, result, Date.now() - t0, process.argv.slice(2));
 }
 
 const envClass = new Option('--env-class <class>', 'environment class').choices(['local', 'non-prod', 'production']).default('non-prod');
@@ -135,12 +142,13 @@ program
   .option('--grep <regex>', 'only tests whose title matches')
   .option('--shard <i/n>', 'run one shard, for example 1/4')
   .option('--repeat-each <n>', 'repeat each test n times', (v) => Number(v))
+  .option('--shuffle [seed]', 'run in a random order; pass the printed seed to reproduce it')
   .option('--impact [base]', 'also run the cases affected by changes since the base ref (default origin/main)')
   .allowExcessArguments(true)
   .action((o, cmd: Command) =>
     action(() => run(workspace(), {
       app: o.app, env: o.env, style: o.style, profile: o.profile, project: o.project, grep: o.grep, shard: o.shard,
-      repeatEach: o.repeatEach, impact: o.impact ? (typeof o.impact === 'string' ? o.impact : 'origin/main') : undefined, extra: cmd.args,
+      repeatEach: o.repeatEach, impact: o.impact ? (typeof o.impact === 'string' ? o.impact : 'origin/main') : undefined, shuffle: o.shuffle, extra: cmd.args,
     }), 'run'));
 
 program
@@ -482,6 +490,9 @@ program
     if (event === 'pre-navigate') process.exitCode = await preNavigateHook(root);
     else if (event === 'pre-bash') process.exitCode = preBashHook(root);
     else if (event === 'post-edit') process.exitCode = postEditHook(root);
+    else if (event === 'log') {
+      try { logToolCall(root, JSON.parse(readFileSync(0, 'utf8'))); } catch { /* never block the agent */ }
+    }
     else throw new Error(`unknown hook ${event}`);
   });
 
