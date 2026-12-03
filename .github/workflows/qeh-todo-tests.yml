@@ -1,4 +1,4 @@
-# qeh:generated ci provider=github app=todo hash=2fa18031bec4ea13
+# qeh:generated ci provider=github app=todo hash=17028914aea37994
 # Regenerate with "npx qeh ci generate --provider github". Test logic lives in qeh, not here (FR-CI-01).
 name: qeh todo tests
 
@@ -79,6 +79,8 @@ jobs:
       HOME: /root
     steps:
       - uses: actions/checkout@v4
+      # The container runs as root while the checkout belongs to the runner user; the test reporter needs git.
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Build the local harness (@qeh/core)
         working-directory: .
         run: npm ci && npm run build

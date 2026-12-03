@@ -77,6 +77,8 @@ jobs:
       HOME: /root
     steps:
       - uses: actions/checkout@v4
+      # The container runs as root while the checkout belongs to the runner user; the test reporter needs git.
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 {{harnessBuildGithub}}
       - run: npm ci
       - uses: actions/download-artifact@v4

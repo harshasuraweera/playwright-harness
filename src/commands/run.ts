@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { loadAppConfig } from '../config/load.ts';
 import type { AppConfig } from '../config/schema.ts';
 import type { PrimitiveResult, Status } from '../core/result.ts';
@@ -252,15 +252,23 @@ export function summarizeFunctional(root: string, cfg: AppConfig, app: string, e
 export async function mergeShards(root: string, app: string, from: string): Promise<PrimitiveResult<RunSummary>> {
   const cfg = await loadAppConfig(root, app);
   const appDir = join(root, 'apps', app);
-  const blobs = existsSync(from) ? readdirSync(from).filter((f) => f.endsWith('.zip')) : [];
-  if (!blobs.length) return { primitive: 'results merge', status: 'fail', errors: [`no blob reports (*.zip) in ${from}`] };
+  // CI artifact downloads keep folder structure (all-blobs/<run>/functional/blob/report-1.zip), so search
+  // recursively and gather the blobs into one flat folder, which is what merge-reports reads.
+  const found: string[] = [];
+  const walk = (d: string) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith('.zip')) found.push(p); } };
+  if (existsSync(from)) walk(resolve(from));
+  if (!found.length) return { primitive: 'results merge', status: 'fail', errors: [`no blob reports (*.zip) under ${from}`] };
+  const flat = join(appDir, '.qeh', 'merge-blobs');
+  rmSync(flat, { recursive: true, force: true });
+  mkdirSync(flat, { recursive: true });
+  const blobs = found.map((p, i) => { const name = `${String(i).padStart(3, '0')}-${basename(p)}`; copyFileSync(p, join(flat, name)); return name; });
   const runId = newRunId();
   const envDir = join(appDir, 'results', cfg.defaultEnvironment);
   const runDir = join(envDir, runId, 'functional');
   mkdirSync(runDir, { recursive: true });
   writeFileSync(join(envDir, runId, 'manifest.json'), JSON.stringify({ schemaVersion: RESULT_SCHEMA_VERSION, runId, app, env: cfg.defaultEnvironment, merged: blobs.sort(), gitSha: gitSha(root), playwright: installedPlaywright(root), ci: !!process.env.CI }, null, 2) + '\n');
   const cli = createRequire(join(root, 'package.json')).resolve('@playwright/test/cli');
-  const proc = spawnSync(process.execPath, [cli, 'merge-reports', '--config', join(appDir, 'playwright.config.ts'), resolve(from)], {
+  const proc = spawnSync(process.execPath, [cli, 'merge-reports', '--config', join(appDir, 'playwright.config.ts'), flat], {
     cwd: appDir, stdio: 'inherit', env: { ...process.env, QEH_RUN_DIR: runDir, QEH_MERGE: '1', QEH_RESOLVED: JSON.stringify(cfg) },
   });
   if (proc.status !== 0 && !existsSync(join(runDir, 'results.json'))) return { primitive: 'results merge', status: 'fail', errors: ['playwright merge-reports failed'] };
