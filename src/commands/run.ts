@@ -13,7 +13,7 @@ import { guardTarget } from './guard.ts';
 import { computeImpact, type Impact, impactGrep } from './impact.ts';
 import type { Finding } from '../scopes/common.ts';
 import { HARNESS_ROOT } from './init.ts';
-import { credentialsFor, freshSession, interactiveSignIn, roleSecretNeeds, signIn } from '../discover/auth.ts';
+import { credentialsFor, freshSession, interactiveSignIn, loginEntry, roleSecretNeeds, signIn } from '../discover/auth.ts';
 import { playwrightLib } from '../discover/discover.ts';
 import { approvalNeed, blocked } from '../core/needs.ts';
 import type { AppModel } from '../discover/infer.ts';
@@ -131,7 +131,7 @@ export async function ensureSessions(root: string, cfg: AppConfig, appDir: strin
         await ctx.close();
       }
     }
-    const loginUrl = new URL(cfg.discovery.loginUrl, env.baseUrl).href;
+    const loginUrl = loginEntry(cfg, env.baseUrl);
     for (const r of stale) {
       const file = join(appDir, 'auth', `${r}.json`);
       try {

@@ -540,7 +540,7 @@ All keys can be set in `qe.config.ts` under `defaults` (for every app) or in `ap
 | `scopes.load` | `vus` (10), `duration` (`1m`), `rampUp` (`30s`), `thresholds` (p95 800 ms, errorRate 0.01), `targets`, `role`, `limits` (50 users, `10m`), `image` |
 | `scopes.security` | `mode` (`passive`, `active`), `allowlist`, `scopeFile` (`security-scope.yaml`), `failOn` (`medium`), `zap: { enabled, image }` |
 | `auth` | `sessionHours` (12): how long a stored session is reused |
-| `discovery` | `maxPages` (200), `depth` (5), `minutes` (10), `roles`, `loginUrl` (`/login`), `logoutUrl`, `startPaths` (`/`), `exclude` (regexes), `allowProduction` (false) |
+| `discovery` | `maxPages` (200), `depth` (5), `minutes` (10), `roles`, `loginUrl` (empty: start at the first start path and follow the app to its sign-in form), `logoutUrl`, `startPaths` (`/`), `exclude` (regexes), `allowProduction` (false) |
 | `approvals` | `rules`, `plan`, `baselines`, `heals`: `required` or `optional` |
 | `kb` | `maxAgeDays` (14), `strict` (false) |
 | `execution` | `retries: { local: 0, ci: 2 }`, `workers` (number or percentage) |
