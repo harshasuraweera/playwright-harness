@@ -1,6 +1,6 @@
 // qeh:generated case={{id}} rules={{rules}} source={{source}} hash={{hash}}
 // Rendered from {{casePath}}. Edit the case or the step library, not this file. Hand-edited tests must carry the manual-edit tag.
-import { test } from '@playwright/test';
+import { test } from '{{testImport}}';
 {{#each imports}}
 import { {{names}} } from '{{from}}';
 {{/each}}

@@ -26,9 +26,13 @@ qeh-{{app}}-test:
   extends: .qeh-{{app}}
   stage: test
   parallel: {{shards}}
+  variables:
+    GIT_DEPTH: 0 # impact selection compares with the target branch
   script:
     - npx qeh doctor
-    - npx qeh run --app {{app}} --profile "$QEH_PROFILE" --shard "$CI_NODE_INDEX/$CI_NODE_TOTAL"
+    # Merge requests also run the cases their changes affect (FR-EXE-06).
+    - IMPACT=""; if [ -n "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" ]; then git fetch -q origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" && IMPACT="--impact origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"; fi
+    - npx qeh run --app {{app}} --profile "$QEH_PROFILE" $IMPACT --shard "$CI_NODE_INDEX/$CI_NODE_TOTAL"
   artifacts:
     when: always
     expire_in: {{retentionDays}} days

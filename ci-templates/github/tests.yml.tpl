@@ -45,15 +45,20 @@ jobs:
       CI: 'true'
       HOME: /root
       QEH_PROFILE: ${{ inputs.profile || (github.event_name == 'pull_request' && 'pr') || (github.event_name == 'schedule' && 'nightly') || 'regression' }}
+      # Pull requests also run the cases their changes affect (FR-EXE-06).
+      QEH_IMPACT: ${{ github.event_name == 'pull_request' && format('--impact origin/{0}', github.base_ref) || '' }}
       # Secrets come from the repository or environment secret store; GitHub withholds them from fork pull requests.
 {{secretsEnv}}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # impact selection compares with the base branch
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 {{harnessBuildGithub}}
       - run: npm ci
       - run: npx qeh doctor
       - name: Run tests
-        run: npx qeh run --app {{app}} --profile "$QEH_PROFILE" --shard ${{ matrix.shard }}/{{shards}}
+        run: npx qeh run --app {{app}} --profile "$QEH_PROFILE" $QEH_IMPACT --shard ${{ matrix.shard }}/{{shards}}
       - name: Upload blob report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
