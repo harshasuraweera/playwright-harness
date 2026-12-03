@@ -2,6 +2,8 @@
 
 This reference describes every `qeh` command as it is implemented in `src/cli.ts` and the modules it calls. For the end-to-end walkthrough and the configuration keys, see the [user guide](user-guide.md).
 
+Headings below name commands as `qeh <command>`. Inside a workspace the harness is a local dependency, so type `npx qeh <command>`; a bare `qeh` works only after `npm link` in the harness clone (PowerShell otherwise reports "The term 'qeh' is not recognized").
+
 Run commands from inside a workspace, that is, any folder at or below one that contains `qe.config.ts`. Every command except `init` looks for that file first and fails with `not inside a QE workspace (no qe.config.ts found); run "qeh init" first` when it cannot find one. Commands that take `--app` need a folder `apps/<app>/` with an `app.config.ts`; otherwise they fail with `App "<name>" not found`.
 
 ## Result envelope and logging
@@ -369,6 +371,8 @@ Prerequisites: A reachable base URL on the allowlist. Roles defined in `app.conf
 | `--interactive` | off | Sign in by hand once per role in a visible browser |
 | `--headed` | off | Show the browser while crawling |
 
+
+While it works, discover prints timestamped progress to stderr: sign-in per role, each page crawled with its count against the page budget, per-role totals, the access-matrix check and the model build. `--json` output on stdout is unaffected; set `QEH_QUIET=1` to silence progress.
 Output: `checks` summarise pages, API calls and rule hypotheses (warns while rules wait for approval); warnings report budgets reached, pages that failed to load, redirects off the allowlist and failed sign-ins (the role is then crawled signed out). `artifacts` lists the model files. `qeh stop` ends a running crawl at the next step.
 
 Example:

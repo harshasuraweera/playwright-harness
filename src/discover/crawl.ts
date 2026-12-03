@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { BrowserContext, Page, Response } from 'playwright-core';
 import type { EnvironmentConfig } from '../config/schema.ts';
 import { maskText } from '../importer/build.ts';
+import { progress } from '../core/progress.ts';
 import { hostAllowed } from '../commands/guard.ts';
 
 // Deterministic crawler (FR-DIS-02..06): breadth-first within budgets, allowlisted hosts only,
@@ -231,6 +232,7 @@ export async function crawl(ctx: BrowserContext, opts: CrawlOptions): Promise<Cr
 
     await throttle();
     currentPage = tpl;
+    progress(`${opts.role}: page ${result.pages.length + 1}/${opts.maxPages} (depth ${depth}) ${new URL(key).pathname}`);
     let status = 0;
     try {
       const res = await page.goto(key, { waitUntil: 'domcontentloaded', timeout: 30_000 });
