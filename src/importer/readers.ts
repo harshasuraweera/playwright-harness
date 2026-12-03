@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
-import { inflateRawSync } from 'node:zlib';
+import { unzip as unzipEntries } from '../core/zip.ts';
 import { XMLParser } from 'fast-xml-parser';
 
 // Readers turn an export file into sheets of rows (FR-IMP-01). Rows from CSV and XLSX are flat
@@ -60,32 +60,6 @@ function table(name: string, grid: string[][]): Sheet {
 
 // ---- XLSX (zip of SpreadsheetML parts) ----
 
-function unzip(buf: Buffer): Map<string, Buffer> {
-  let eocd = -1;
-  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65_557); i--) {
-    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
-  }
-  if (eocd < 0) throw new Error('not a zip archive (is this really an .xlsx file?)');
-  const count = buf.readUInt16LE(eocd + 10);
-  let p = buf.readUInt32LE(eocd + 16);
-  const files = new Map<string, Buffer>();
-  for (let n = 0; n < count; n++) {
-    if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error('corrupt zip central directory');
-    const method = buf.readUInt16LE(p + 10);
-    const size = buf.readUInt32LE(p + 20);
-    const nameLen = buf.readUInt16LE(p + 28);
-    const extraLen = buf.readUInt16LE(p + 30);
-    const commentLen = buf.readUInt16LE(p + 32);
-    const local = buf.readUInt32LE(p + 42);
-    const name = buf.toString('utf8', p + 46, p + 46 + nameLen);
-    const dataStart = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
-    const data = buf.subarray(dataStart, dataStart + size);
-    files.set(name, method === 8 ? inflateRawSync(data) : Buffer.from(data));
-    p += 46 + nameLen + extraLen + commentLen;
-  }
-  return files;
-}
-
 const xml = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@', parseTagValue: false, trimValues: false, isArray: (n) => ['row', 'c', 'si', 'r', 'sheet', 'Relationship'].includes(n) });
 
 function text(node: unknown): string {
@@ -106,7 +80,7 @@ function colIndex(ref: string): number {
 }
 
 export function readXlsx(buf: Buffer): Sheet[] {
-  const files = unzip(buf);
+  const files = new Map(unzipEntries(buf).map((e) => [e.name, e.data]));
   const part = (name: string) => files.get(name)?.toString('utf8');
   const shared = (xml.parse(part('xl/sharedStrings.xml') ?? '<sst/>').sst?.si ?? []).map(text);
   const wb = xml.parse(part('xl/workbook.xml') ?? '');

@@ -19,6 +19,10 @@
     "./api": {
       "types": "./dist/api-runtime.d.ts",
       "default": "./dist/api-runtime.js"
+    },
+    "./data": {
+      "types": "./dist/data-runtime.d.ts",
+      "default": "./dist/data-runtime.js"
     }
   },
   "files": [

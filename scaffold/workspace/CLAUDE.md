@@ -63,7 +63,7 @@ Slash commands: `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-gener
 - Locators: prefer `getByRole`, `getByLabel`, `getByTestId`; no positional CSS or long XPath.
 - Assertions: web-first (`await expect(locator).toBeVisible()`), at least one meaningful assertion per test.
 - No fixed sleeps (`waitForTimeout`), no `test.only`, no `force: true` without a comment giving the reason.
-- Each test creates uniquely named data and cleans it up in fixture teardown.
+- Each test creates uniquely named data (`uniqueName()` from `@qeh/core/data`) and cleans it up in fixture teardown (`dataFixtures`); `npx qeh data sweep` removes leftovers.
 - Authentication uses one `storageState` file per role, created in a setup project.
 
 ## Commands
@@ -79,6 +79,10 @@ Slash commands: `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-gener
 | `npx qeh rules list --app <app>` | Business-rule hypotheses (people decide with `qeh rules set`) |
 | `npx qeh plan --app <app> [--draft-cases \| --from-spec]` | Coverage plan; cases from approved rules or from OpenAPI |
 | `npx qeh audit --app <app> [--scopes ...]` | Performance, accessibility, compatibility, visual, security verdicts |
+| `npx qeh run --app <app> --profile pr --impact origin/main` | Smoke set plus the cases a change affects |
+| `npx qeh results list\|diff\|prune --app <app>` | Run history, differences between runs, retention |
+| `npx qeh data seed\|sweep\|catalog --app <app>` | Seed or reset data, remove leftovers, list datasets |
+| `npx qeh upgrade [--dry-run]` | Move the workspace to the installed harness version |
 | `npx qeh triage --app <app>` | Classify, group and draft defects for the latest run |
 | `npx qeh heal bundle\|check\|pr --app <app> --case <id>` | Evidence, rule check and pull request for a heal |
 | `npx qeh ci generate\|validate` | Pipelines for GitHub Actions, GitLab CI and Jenkins |

@@ -32,6 +32,15 @@ export function registerSecret(value: string | undefined): void {
   if (value && value.length >= 4) known.add(value);
 }
 
+// For structured artifacts (JSON, traces): tokens, keys and emails only. Card-number masking is left out because
+// a bare digit run can be a JSON number (a millisecond timestamp passes the Luhn check), and masking it breaks the file.
+export function redactTokens(text: string): string {
+  let out = text;
+  for (const secret of known) out = out.split(secret).join(MASK);
+  for (const re of PATTERNS) out = out.replace(re, MASK);
+  return out;
+}
+
 export function redact(text: string): string {
   let out = text;
   for (const secret of known) out = out.split(secret).join(MASK);

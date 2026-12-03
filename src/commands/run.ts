@@ -6,9 +6,11 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { loadAppConfig } from '../config/load.ts';
 import type { AppConfig } from '../config/schema.ts';
 import type { PrimitiveResult, Status } from '../core/result.ts';
-import { loadDotEnv } from '../core/secrets.ts';
+import { collectSecretRefs, loadDotEnv } from '../core/secrets.ts';
+import { scrubDir } from '../core/scrub.ts';
 import { installedPlaywright } from './doctor.ts';
 import { guardTarget } from './guard.ts';
+import { computeImpact, type Impact, impactGrep } from './impact.ts';
 import type { Finding } from '../scopes/common.ts';
 import { HARNESS_ROOT } from './init.ts';
 import { credentialsFor, freshSession, signIn } from '../discover/auth.ts';
@@ -27,6 +29,7 @@ export interface RunOptions {
   grep?: string;
   shard?: string;
   repeatEach?: number;
+  impact?: string; // base ref for impact selection, e.g. origin/main
   extra: string[];
 }
 
@@ -45,6 +48,12 @@ export interface RunSummary {
   policyVerdict: Status;
   counts: Record<'info' | 'low' | 'medium' | 'high', number>;
   durationMs: number;
+  scrubbed?: { files: number; replacements: number };
+}
+
+// Values behind the secret references in config, for exact-match scrubbing of artifacts.
+export function secretValues(cfg: AppConfig): string[] {
+  return collectSecretRefs({ roles: cfg.roles, trackers: cfg.trackers }).filter((r) => r.startsWith('env:')).map((r) => process.env[r.slice(4)] ?? '').filter(Boolean);
 }
 
 // Run IDs avoid long digit runs so the card-number redaction never masks them.
@@ -76,7 +85,7 @@ function prune(envDir: string, keep: number): void {
 export async function playwrightRun(root: string, cfg: AppConfig, appDir: string, runDir: string, args: string[], extraEnv: Record<string, string> = {}): Promise<{ status: number | null; error?: string }> {
   const req = createRequire(join(root, 'package.json'));
   const cli = req.resolve('@playwright/test/cli');
-  const childEnv = { ...process.env, QEH_ENV: cfg.defaultEnvironment, QEH_RUN_DIR: runDir, QEH_RESOLVED: JSON.stringify(cfg), ...extraEnv };
+  const childEnv = { ...process.env, QEH_ENV: cfg.defaultEnvironment, QEH_RUN_DIR: runDir, QEH_RUN_ID: basename(dirname(runDir)), QEH_RESOLVED: JSON.stringify(cfg), ...extraEnv };
   const config = join(appDir, 'playwright.config.ts');
   const full = args[0] === 'test' ? args : ['test', '--config', config, ...args];
   // Gherkin features compile to Playwright specs first (playwright-bdd), deterministically and without an LLM.
@@ -147,7 +156,15 @@ export async function run(root: string, opts: RunOptions): Promise<PrimitiveResu
   const runDir = join(envDir, runId, scope);
   mkdirSync(runDir, { recursive: true });
 
-  const grep = grepFor(cfg, opts);
+  let grep = grepFor(cfg, opts);
+  // Impact selection adds the cases a change affects to the profile's own selection (FR-EXE-06).
+  let impact: Impact | undefined;
+  if (opts.impact) {
+    impact = computeImpact(root, cfg, opts.impact);
+    const extra = impactGrep(impact);
+    if (impact.broad) grep = opts.grep; // a workspace- or app-wide change runs the whole profile
+    else if (extra) grep = grep ? `${grep}|${extra}` : extra;
+  }
   const args = ['test', '--config', join(appDir, 'playwright.config.ts')];
   for (const p of opts.project ?? []) args.push('--project', p);
   if (grep) args.push('--grep', grep);
@@ -173,6 +190,7 @@ export async function run(root: string, opts: RunOptions): Promise<PrimitiveResu
     profile: opts.profile ?? null,
     projects: opts.project ?? [],
     grep: grep ?? null,
+    impact: impact ? { base: impact.base, cases: impact.cases, tags: impact.tags, broad: impact.broad, reasons: impact.reasons } : null,
     shard: opts.shard ?? null,
     ci: !!process.env.CI,
     command: ['playwright', ...args.map((a) => (a.startsWith(root) ? relative(root, a) : a))],
@@ -200,6 +218,8 @@ export function summarizeFunctional(root: string, cfg: AppConfig, app: string, e
   const appDir = join(root, 'apps', app);
   const envName = cfg.defaultEnvironment;
   const scope = 'functional';
+  // Tokens and credentials leave no trace in artifacts (FR-RES-05): scrub before summarising or uploading.
+  const scrubbed = scrubDir(join(appDir, 'results', envName, runId), secretValues(cfg));
   const report = join(runDir, 'results.json');
   const stats = { passed: 0, failed: 0, flaky: 0, skipped: 0, durationMs: 0 };
   const findings: RunSummary['findings'] = [];
@@ -227,6 +247,7 @@ export function summarizeFunctional(root: string, cfg: AppConfig, app: string, e
     findings, policy, policyVerdict: verdict === 'fail' && policy === 'warn' ? 'warn' : verdict,
     counts: { info: 0, low: findings.filter((f) => f.severity === 'low').length, medium: 0, high: findings.filter((f) => f.severity === 'high').length },
     durationMs: stats.durationMs,
+    scrubbed,
   };
 
   writeFileSync(join(runDir, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');

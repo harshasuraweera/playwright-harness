@@ -1,0 +1,5 @@
+# Generated files carry content hashes over LF text; keep LF in every checkout.
+* text=auto eol=lf
+*.png binary
+*.zip binary
+*.xlsx binary

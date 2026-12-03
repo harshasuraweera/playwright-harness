@@ -1,0 +1,67 @@
+# The harness's own CI: type-check, unit and golden-file tests (FR-TD-03), and AC-01 end to end.
+name: harness
+
+on:
+  pull_request:
+    paths-ignore: ['demo/**', '.github/workflows/qeh-*.yml']
+  push:
+    branches: [main]
+    paths-ignore: ['demo/**', '.github/workflows/qeh-*.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Unit and golden-file tests
+        run: npm test
+
+  acceptance:
+    # AC-01: an empty folder, "qeh init", "qeh doctor" green, the seed test passing, within 10 minutes.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host
+    env:
+      HOME: /root
+      # Lifts the anonymous GitHub API limit for the knowledge-base build; read-only.
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npm run build
+      - name: qeh init in an empty folder (timed)
+        run: |
+          start=$(date +%s)
+          node dist/cli.js init /tmp/ws --app todo
+          echo "QEH_INIT_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+      - name: qeh doctor
+        working-directory: /tmp/ws
+        run: npx qeh doctor
+      - name: Seed test against the reference app
+        working-directory: /tmp/ws
+        run: npx qeh run --app todo --profile smoke
+      - name: Within 10 minutes
+        run: |
+          echo "qeh init took ${QEH_INIT_SECONDS}s" >> "$GITHUB_STEP_SUMMARY"
+          test "$QEH_INIT_SECONDS" -lt 600
+      - name: Integration tests against the fresh workspace
+        env:
+          QEH_IT_WORKSPACE: /tmp/ws
+        run: npm test

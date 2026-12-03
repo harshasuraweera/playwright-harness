@@ -22,6 +22,8 @@ export const HARNESS_DEFAULTS = {
   execution: { retries: { local: 0, ci: 2 } },
   ci: { providers: ['github'], shards: 1, retentionDays: 14, branch: 'main' },
   trackers: {},
+  data: { olderThanHours: 24, sweep: [] },
+  impact: { map: [] },
   results: { keepRuns: 20 },
   audit: { pages: [] },
   policy: { functional: 'fail', api: 'fail', performance: 'fail', accessibility: 'fail', compatibility: 'fail', visual: 'fail', security: 'fail' },

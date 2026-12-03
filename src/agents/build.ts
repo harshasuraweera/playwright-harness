@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import YAML from 'yaml';
-import { HARNESS_ROOT } from '../commands/init.ts';
+import { HARNESS_ROOT } from '../core/paths.ts';
 import { HARNESS_DEFAULTS } from '../config/defaults.ts';
 import { loadWorkspaceConfig, merge } from '../config/load.ts';
 import type { WorkspaceInput } from '../config/schema.ts';

@@ -5,11 +5,17 @@ import type * as TS from 'typescript';
 
 // The installed type declarations are the ground truth for what compiles (FR-KB-01, source 1).
 
+// The workspace's TypeScript is preferred (it matches what the compile gate checks); the harness's own copy is
+// a fallback for tools that only parse source, such as the step-library reader in the harness tests.
 export function loadTypeScript(root: string): typeof TS {
   try {
     return createRequire(join(root, 'package.json'))('typescript');
   } catch {
-    throw new Error('typescript is not installed in the workspace; run "npm install"');
+    try {
+      return createRequire(import.meta.url)('typescript');
+    } catch {
+      throw new Error('typescript is not installed in the workspace; run "npm install"');
+    }
   }
 }
 

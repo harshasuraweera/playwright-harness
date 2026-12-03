@@ -106,6 +106,21 @@ export const EffectiveAppConfig = z
       retentionDays: z.number().int().positive(),
       branch: z.string(), // the main branch: merges run regression
     }),
+    // Impact selection (FR-EXE-06): application source paths (globs from the repository root) to routes or tags.
+    impact: z.strictObject({
+      map: z.array(z.strictObject({ paths: z.array(z.string()).min(1), routes: z.array(z.string()).optional(), tags: z.array(z.string()).optional() })),
+    }),
+    // Test data (FR-DATA-03..06): how the sweeper finds and removes leftovers created by tests, through the API.
+    data: z.strictObject({
+      olderThanHours: z.number().positive(),
+      sweep: z.array(z.strictObject({
+        list: z.string().regex(/^GET \S+$/, 'like "GET /api/items"'),
+        delete: z.string().regex(/^DELETE \S*\{id\}\S*$/, 'like "DELETE /api/items/{id}"'),
+        idField: z.string(),
+        nameField: z.string(),
+        role: z.string().optional(),
+      })),
+    }),
     // Trackers (FR-IMP-11, FR-TRI-04). Tokens are secret references only.
     trackers: z.strictObject({
       testrail: z.strictObject({ url: z.url(), user: secretRef, token: secretRef }).optional(),

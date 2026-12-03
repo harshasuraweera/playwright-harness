@@ -44,7 +44,8 @@ pipeline {
         stages {
           stage('Shard') {
             steps {
-              sh "{{cd}}npx qeh run --app {{app}} --profile ${params.QEH_PROFILE} --shard ${SHARD}/{{shards}}"
+              // Pull-request builds (multibranch CHANGE_TARGET) also run the cases their changes affect (FR-EXE-06).
+              sh "{{cd}}npx qeh run --app {{app}} --profile ${params.QEH_PROFILE} ${env.CHANGE_TARGET ? '--impact origin/' + env.CHANGE_TARGET : ''} --shard ${SHARD}/{{shards}}"
             }
           }
         }

@@ -58,7 +58,9 @@ export function withHash(text: string): string {
 }
 
 // A generated file is untouched when its body still hashes to the value in its header.
-export function isPristine(text: string): boolean {
+export function isPristine(raw: string): boolean {
+  // Git on Windows may check files out with CRLF; the hash is over LF content.
+  const text = raw.replace(/\r\n/g, '\n');
   // The marker counts only as a tag: '@manual-edit' in a Playwright tag list or a Gherkin tag line.
   if (/['"`]@manual-edit['"`]|^\s*(@\S+\s+)*@manual-edit(\s|$)/m.test(text)) return false;
   const m = /hash=([0-9a-f]{16})/.exec(text.slice(0, 400));
@@ -93,7 +95,15 @@ function annotations(c: Case): { type: string; description: string }[] {
   ];
 }
 
+// Apps can provide their own fixtures: tests/fixtures/index.ts exporting `test` (for example test.extend(dataFixtures)).
+function fixturesFile(root: string, outFile: string): string | undefined {
+  let dir = dirname(outFile);
+  while (dir.length > root.length) { const f = join(dir, 'fixtures', 'index.ts'); if (existsSync(f) && dir.endsWith('tests')) return f; dir = dirname(dir); }
+  return undefined;
+}
+
 function renderSpec(root: string, tpl: string, c: Case, casePathRel: string, outFile: string, steps: PlannedStep[]): string {
+  const fx = fixturesFile(root, outFile);
   const fixme = steps.some((s) => !s.def);
   const byFile = new Map<string, Set<string>>();
   for (const s of steps) if (s.def) (byFile.get(s.def.file) ?? byFile.set(s.def.file, new Set()).get(s.def.file)!).add(s.def.name);
@@ -105,6 +115,7 @@ function renderSpec(root: string, tpl: string, c: Case, casePathRel: string, out
     source: `${c.source.kind}:${c.source.ref}`,
     hash: HASH_TOKEN,
     casePath: casePathRel,
+    testImport: fx ? posixRel(dirname(outFile), fx) : '@playwright/test',
     imports,
     describe: JSON.stringify(c.section.join(' > ') || 'cases'),
     title: JSON.stringify(`${c.id} ${c.title}`),
@@ -234,7 +245,8 @@ export async function render(root: string, opts: RenderOptions): Promise<Primiti
     const tpl = loadTemplate(root, 'gherkin', 'bdd-steps.ts.tpl').source;
     const adapter = join(testsDir, 'steps', 'bdd.generated.ts');
     const modules = [...new Set(defs.map((d) => d.file))].sort().map((f, i) => ({ alias: `steps${i}`, from: posixRel(dirname(adapter), join(root, f)) }));
-    outputs.set(adapter, withHash(renderTemplate(tpl, { hash: HASH_TOKEN, modules, aliases: modules.map((m) => m.alias).join(', ') })));
+    const fx = join(testsDir, 'fixtures', 'index.ts');
+    outputs.set(adapter, withHash(renderTemplate(tpl, { hash: HASH_TOKEN, modules, aliases: modules.map((m) => m.alias).join(', '), fixturesImport: existsSync(fx) ? posixRel(dirname(adapter), fx) : '' })));
   }
 
   // Write, protecting hand-edited files: they get a proposal instead of being overwritten (FR-ORG-03).

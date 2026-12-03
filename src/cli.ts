@@ -25,6 +25,9 @@ import { mergeShards } from './commands/run.ts';
 import { healBundle, healCheck, healPr } from './heal/heal.ts';
 import { fileDefect, syncTestRail } from './sync/sync.ts';
 import { triage } from './triage/triage.ts';
+import { recordLock, upgrade } from './upgrade/upgrade.ts';
+import { catalog, seed, sweep } from './data/data.ts';
+import { diffResults, listResults, pruneResults } from './results/results.ts';
 import { AUDIT_SCOPES, audit, type AuditScope } from './scopes/audit.ts';
 import { join } from 'node:path';
 import { planFromSpec } from './api/generate.ts';
@@ -97,6 +100,7 @@ app
     action(() => {
       const root = workspace();
       const files = scaffoldApp(root, { app: name, url: o.url, envName: o.env, envClass: o.envClass, style: o.style, force: false });
+      recordLock(root);
       return { primitive: 'app add', status: 'ok', artifacts: files.map((f) => f.slice(root.length + 1)) };
     }, 'app add'));
 app.command('list').action(() => action(() => ({ primitive: 'app list', status: 'ok', data: listApps(workspace()) }), 'app list'));
@@ -131,11 +135,12 @@ program
   .option('--grep <regex>', 'only tests whose title matches')
   .option('--shard <i/n>', 'run one shard, for example 1/4')
   .option('--repeat-each <n>', 'repeat each test n times', (v) => Number(v))
+  .option('--impact [base]', 'also run the cases affected by changes since the base ref (default origin/main)')
   .allowExcessArguments(true)
   .action((o, cmd: Command) =>
     action(() => run(workspace(), {
       app: o.app, env: o.env, style: o.style, profile: o.profile, project: o.project, grep: o.grep, shard: o.shard,
-      repeatEach: o.repeatEach, extra: cmd.args,
+      repeatEach: o.repeatEach, impact: o.impact ? (typeof o.impact === 'string' ? o.impact : 'origin/main') : undefined, extra: cmd.args,
     }), 'run'));
 
 program
@@ -278,6 +283,21 @@ program
     return { primitive: 'a11y-accept', status: 'ok', data: { added }, warnings: ['commit the baseline change through a pull request so the acceptance is reviewed'] };
   }, 'a11y-accept'));
 
+program
+  .command('upgrade')
+  .description('move the workspace to the installed harness version (migrations, unedited scaffold files, settings)')
+  .option('--dry-run', 'only report what would change')
+  .action((o) => action(() => upgrade(workspace(), !!o.dryRun), 'upgrade'));
+
+const data = program.command('data').description('test data: sweep leftovers, seed and reset, catalog');
+data.command('sweep').description('remove qeh-named leftovers older than data.olderThanHours through the API')
+  .requiredOption('--app <name>', 'application').option('--older-than <hours>', 'age in hours', (v) => Number(v)).option('--dry-run', 'only report what would be removed')
+  .action((o) => action(() => sweep(workspace(), o.app, { olderThanHours: o.olderThan, dryRun: !!o.dryRun }), 'data sweep'));
+data.command('seed <name>').description('run data/seeds/<name>.json|yaml (use "reset" for a reset)').requiredOption('--app <name>', 'application')
+  .action((name: string, o) => action(() => seed(workspace(), o.app, name), 'data seed'));
+data.command('catalog').description('list datasets, owners, expiry and the tests that use them').requiredOption('--app <name>', 'application')
+  .action((o) => action(() => catalog(workspace(), o.app), 'data catalog'));
+
 const tri = program.command('triage').description('classify failures, group root causes, draft defects, track flakes');
 tri
   .option('--app <name>', 'application')
@@ -320,9 +340,14 @@ heal
   .requiredOption('--reason <text>', 'root cause in one sentence')
   .action((o) => action(() => healPr(workspace(), o.app, o.case, o.reason), 'heal pr'));
 
-program
-  .command('results')
-  .description('results across runs')
+const results = program.command('results').description('results across runs');
+results.command('list').requiredOption('--app <name>', 'application').option('--limit <n>', 'entries', (v) => Number(v), 20)
+  .action((o) => action(() => listResults(workspace(), o.app, o.limit), 'results list'));
+results.command('prune').description('remove raw artifacts beyond the retention (history is kept)').requiredOption('--app <name>', 'application').option('--keep <n>', 'runs to keep (default: results.keepRuns)', (v) => Number(v))
+  .action((o) => action(() => pruneResults(workspace(), o.app, o.keep), 'results prune'));
+results.command('diff [base] [head]').description('compare two functional runs (default: the last two)').requiredOption('--app <name>', 'application')
+  .action((base: string | undefined, head: string | undefined, o) => action(() => diffResults(workspace(), o.app, base, head), 'results diff'));
+results
   .command('merge')
   .description('merge sharded blob reports into one report and summary')
   .requiredOption('--app <name>', 'application')
