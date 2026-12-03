@@ -13,7 +13,7 @@ import { guardTarget } from './guard.ts';
 import { computeImpact, type Impact, impactGrep } from './impact.ts';
 import type { Finding } from '../scopes/common.ts';
 import { HARNESS_ROOT } from './init.ts';
-import { credentialsFor, freshSession, signIn } from '../discover/auth.ts';
+import { credentialsFor, freshSession, interactiveSignIn, signIn } from '../discover/auth.ts';
 import { playwrightLib } from '../discover/discover.ts';
 import type { AppModel } from '../discover/infer.ts';
 import { readJson } from '../core/fsutil.ts';
@@ -31,6 +31,7 @@ export interface RunOptions {
   repeatEach?: number;
   impact?: string; // base ref for impact selection, e.g. origin/main
   shuffle?: boolean | string; // true: random seed; a string or number: that seed
+  interactive?: boolean; // sign in by hand when a role's session is missing (push/SMS MFA, SSO)
   extra: string[];
 }
 
@@ -100,7 +101,9 @@ export async function playwrightRun(root: string, cfg: AppConfig, appDir: string
 }
 
 // One storageState per role, created once before the run and reused while fresh (FR-FUN-02, FR-DATA-07).
-export async function ensureSessions(root: string, cfg: AppConfig, appDir: string): Promise<string[]> {
+// A role without a session fails the run in CI (tests would otherwise run signed out); locally it warns,
+// or with interactive: true a person signs in by hand in a visible browser.
+export async function ensureSessions(root: string, cfg: AppConfig, appDir: string, opts: { interactive?: boolean } = {}): Promise<string[]> {
   const roles = Object.keys(cfg.roles);
   if (!roles.length) return [];
   const warnings: string[] = [];
@@ -114,7 +117,7 @@ export async function ensureSessions(root: string, cfg: AppConfig, appDir: strin
     const stale: string[] = [];
     for (const r of roles) {
       const file = join(appDir, 'auth', `${r}.json`);
-      if (!freshSession(file)) { stale.push(r); continue; }
+      if (!freshSession(file, cfg.auth.sessionHours)) { stale.push(r); continue; }
       const [path] = guardedFor(r) ?? [];
       if (!path) continue;
       const ctx = await browser.newContext({ storageState: file });
@@ -127,12 +130,24 @@ export async function ensureSessions(root: string, cfg: AppConfig, appDir: strin
         await ctx.close();
       }
     }
+    const loginUrl = new URL(cfg.discovery.loginUrl, env.baseUrl).href;
     for (const r of stale) {
+      const file = join(appDir, 'auth', `${r}.json`);
       try {
-        const ctx = await signIn(browser, new URL(cfg.discovery.loginUrl, env.baseUrl).href, credentialsFor(cfg.roles[r]!, r), join(appDir, 'auth', `${r}.json`));
+        const ctx = await signIn(browser, loginUrl, credentialsFor(cfg.roles[r]!, r), file, cfg.auth.sessionHours);
         await ctx.close();
       } catch (e) {
-        warnings.push(`role ${r}: no session (${(e as Error).message})`);
+        const reason = `role ${r}: no session (${(e as Error).message})`;
+        if (opts.interactive && process.stdin.isTTY) {
+          process.stderr.write(`${reason}
+Interactive sign-in for role "${r}"
+`);
+          await interactiveSignIn(playwrightLib(root).chromium, loginUrl, file);
+        } else if (process.env.CI) {
+          throw new Error(`${reason}; capture one with \`qeh auth login --app ${cfg.name} --role ${r}\` and provide apps/<app>/auth/${r}.json to the pipeline`);
+        } else {
+          warnings.push(`${reason}; run \`qeh auth login --role ${r}\` or \`qeh run --interactive\``);
+        }
       }
     }
   } finally {
@@ -202,7 +217,7 @@ export async function run(root: string, opts: RunOptions): Promise<PrimitiveResu
   };
   writeFileSync(join(envDir, runId, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 
-  const sessionWarnings = await ensureSessions(root, cfg, appDir);
+  const sessionWarnings = await ensureSessions(root, cfg, appDir, { interactive: opts.interactive });
   const proc = await playwrightRun(root, cfg, appDir, runDir, args);
   if (proc.error) return { primitive: 'run', status: 'fail', errors: [proc.error] };
 

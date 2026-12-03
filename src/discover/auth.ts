@@ -31,10 +31,8 @@ export interface RoleCredentials {
   totp?: string;
 }
 
-const SESSION_MAX_AGE_MS = 12 * 3600_000;
-
-export function freshSession(file: string): boolean {
-  return existsSync(file) && Date.now() - statSync(file).mtimeMs < SESSION_MAX_AGE_MS;
+export function freshSession(file: string, maxAgeHours = 12): boolean {
+  return existsSync(file) && Date.now() - statSync(file).mtimeMs < maxAgeHours * 3600_000;
 }
 
 async function fillLogin(page: Page, creds: RoleCredentials): Promise<void> {
@@ -67,8 +65,8 @@ export function credentialsFor(role: { username: string; password: string; totp?
   return { username, password, ...(t ? { totp: t } : {}) };
 }
 
-export async function signIn(browser: Browser, loginUrl: string, creds: RoleCredentials, stateFile: string): Promise<BrowserContext> {
-  if (freshSession(stateFile)) return browser.newContext({ storageState: stateFile });
+export async function signIn(browser: Browser, loginUrl: string, creds: RoleCredentials, stateFile: string, maxAgeHours = 12): Promise<BrowserContext> {
+  if (freshSession(stateFile, maxAgeHours)) return browser.newContext({ storageState: stateFile });
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto(loginUrl, { waitUntil: 'domcontentloaded' });

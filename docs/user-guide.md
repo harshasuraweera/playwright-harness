@@ -266,6 +266,8 @@ Built-in profiles: `smoke` and `pr` (`@smoke`), `regression` (`@smoke`, `@regres
 
 `run` signs in each role once and stores its session in `auth/`, applies the environment's safety rules, and writes the run to `apps/<app>/results/<env>/<run-id>/`: `manifest.json` (versions, seed, profile, git commit), `functional/summary.json` and `summary.md`, the HTML report, and traces. Artifacts are scrubbed of secret values before they are kept or uploaded, including inside trace zips.
 
+Sessions are reused for `auth.sessionHours` (12) and checked on a sign-in-only page before each run. For push, SMS or email MFA and SSO, capture a session by hand with `npx qeh auth login --app shop --role admin`, or pass `--interactive` to `run` to be prompted when a role's session is missing or dead. In CI a role without a working session fails the run; provide a recently captured `auth/<role>.json` as a protected file, or use a TOTP-enabled test account.
+
 Work with results:
 
 ```sh
@@ -440,6 +442,7 @@ Global: `qeh [--json] <command>`. `--version` prints the harness version. Comman
 | `import <file>` | Import cases; dry run by default | `--app` (required), `--mapping <file>`, `--suite <name>`, `--apply`, `--approve-mapping`, `--section <prefix...>`, `--priority <p...>`, `--ids <id...>`, `--tag <tag...>` |
 | `cases list` | List cases | `--app` (required), `--status <status>` |
 | `cases validate` | Validate every case file against the schema | `--app` (required) |
+| `auth login` | Sign in by hand in a visible browser and save the session per role | `--app` (required), `--role <role...>` (required), `--env` |
 | `discover` | Crawl as each role; build the model, API inventory, rules, risk map and permissions | `--app` (required), `--env`, `--role <role...>`, `--max-pages <n>`, `--depth <n>`, `--minutes <n>`, `--interactive`, `--headed` |
 | `rules list` | List rule hypotheses | `--app` (required), `--status proposed\|approved\|rejected\|defect-suspected` |
 | `rules set <ids...>` | Record a decision on rules | `--app`, `--status approved\|rejected\|defect-suspected\|proposed`, `--by human:<name>\|agent:<name>` (all required) |
@@ -450,7 +453,7 @@ Global: `qeh [--json] <command>`. `--version` prints the harness version. Comman
 | Command | Purpose | Options |
 | --- | --- | --- |
 | `render` | Render cases to specs and features | `--app` (required), `--style`, `--suite <name>`, `--check` |
-| `run` | Run tests (wraps Playwright Test) | `--app` (required), `--env`, `--profile`, `--style`, `--project <name...>`, `--grep <regex>`, `--shard <i/n>`, `--repeat-each <n>`, `--shuffle [seed]`, `--impact [base]`, `-- <playwright args>` |
+| `run` | Run tests (wraps Playwright Test) | `--app` (required), `--env`, `--profile`, `--style`, `--project <name...>`, `--grep <regex>`, `--shard <i/n>`, `--repeat-each <n>`, `--shuffle [seed]`, `--impact [base]`, `--interactive`, `-- <playwright args>` |
 | `gate compile` | G1 and G9 | `--app`, `--files <files...>` |
 | `gate static` | G2, G3 and G7 | `--app` (required) |
 | `gate stability` | G4 | `--app`, `--cases <ids...>` (required), `--repeat <n>` (5) |
@@ -536,6 +539,7 @@ All keys can be set in `qe.config.ts` under `defaults` (for every app) or in `ap
 | `scopes.visual` | `maxDiffPixelRatio` (0.01), `mask` (selectors) |
 | `scopes.load` | `vus` (10), `duration` (`1m`), `rampUp` (`30s`), `thresholds` (p95 800 ms, errorRate 0.01), `targets`, `role`, `limits` (50 users, `10m`), `image` |
 | `scopes.security` | `mode` (`passive`, `active`), `allowlist`, `scopeFile` (`security-scope.yaml`), `failOn` (`medium`), `zap: { enabled, image }` |
+| `auth` | `sessionHours` (12): how long a stored session is reused |
 | `discovery` | `maxPages` (200), `depth` (5), `minutes` (10), `roles`, `loginUrl` (`/login`), `logoutUrl`, `startPaths` (`/`), `exclude` (regexes), `allowProduction` (false) |
 | `approvals` | `rules`, `plan`, `baselines`, `heals`: `required` or `optional` |
 | `kb` | `maxAgeDays` (14), `strict` (false) |
