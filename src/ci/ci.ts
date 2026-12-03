@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import YAML from 'yaml';
 import { installedPlaywright } from '../commands/doctor.ts';
@@ -41,8 +41,9 @@ export interface Layout { gitRoot: string; wd: string; prefix: string; harnessDi
 
 export function layout(root: string): Layout {
   const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: root, encoding: 'utf8' });
-  const gitRoot = top.status === 0 ? resolve(top.stdout.trim()) : root;
-  const rel = relative(gitRoot, root).replace(/\\/g, '/');
+  // Canonical paths: Windows may report 8.3 short names (HSURAW~1) for one side and long names for the other.
+  const gitRoot = realpathSync.native(top.status === 0 ? resolve(top.stdout.trim()) : root);
+  const rel = relative(gitRoot, realpathSync.native(root)).replace(/\\/g, '/');
   const out: Layout = { gitRoot, wd: rel || '.', prefix: rel ? `${rel}/` : '' };
   const spec: string | undefined = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies?.['@qeh/core'];
   if (spec?.startsWith('file:')) {
@@ -87,11 +88,11 @@ export async function ciFiles(root: string, provider: Provider): Promise<CiFile[
   if (!pw) throw new Error('@playwright/test is not installed; the CI image tag must match it');
   const apps = listApps(root);
   if (!apps.length) throw new Error('no applications under apps/');
+  // An unreachable local @qeh/core is reported by "ci validate"; generation still succeeds.
   const l = layout(root);
-  if (l.error) throw new Error(l.error);
   const out: CiFile[] = [];
   // Provider entry points (.github, .gitlab-ci.yml, Jenkinsfile) sit at the repository root.
-  const atRepo = (p: string) => relative(root, join(l.gitRoot, p)).replace(/\\/g, '/');
+  const atRepo = (p: string) => relative(realpathSync.native(root), join(l.gitRoot, p)).replace(/\\/g, '/');
   const add = (path: string, src: string, v: object) => out.push({ path, content: withHash(renderCi(src, { ...v, hash: HASH })) });
   const cfgs = await Promise.all(apps.map((a) => loadAppConfig(root, a)));
   if (provider === 'github') {
@@ -150,6 +151,8 @@ function which(cmd: string): boolean {
 export async function ciValidate(root: string, providers: Provider[]): Promise<PrimitiveResult> {
   const checks: Check[] = [];
   const pw = installedPlaywright(root);
+  const l = layout(root);
+  if (l.error) checks.push({ id: 'ci:harness', status: 'fail', message: l.error, hint: 'commit the harness into the repository, depend on a published @qeh/core, or use a git dependency' });
   for (const p of providers) {
     const expected = await ciFiles(root, p);
     for (const f of expected) {

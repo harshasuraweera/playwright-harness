@@ -2,7 +2,8 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { HARNESS_ROOT } from '../commands/init.ts';
 import { guardTarget } from '../commands/guard.ts';
-import { ensureSessions, newRunId } from '../commands/run.ts';
+import { ensureSessions, newRunId, secretValues } from '../commands/run.ts';
+import { scrubDir } from '../core/scrub.ts';
 import { installedPlaywright } from '../commands/doctor.ts';
 import { loadAppConfig } from '../config/load.ts';
 import { json, writeIfChanged } from '../core/fsutil.ts';
@@ -69,6 +70,9 @@ export async function audit(root: string, opts: AuditOptions): Promise<Primitive
     summaries.push(writeScope(ctx, r, Date.now() - t0));
   }
 
+  // Scope evidence and compatibility traces are scrubbed like functional artifacts (FR-RES-05).
+  const scrubbed = scrubDir(runRoot, secretValues(cfg));
+  if (scrubbed.replacements) warnings.push(`scrubbed ${scrubbed.replacements} credential value(s) from ${scrubbed.files} artifact file(s)`);
   const overall = worst(summaries.map((x) => x.policyVerdict));
   const table = summaries.map((x) => `| ${x.scope} | ${x.policyVerdict} | ${x.policy} | ${x.counts.high} | ${x.counts.medium} | ${x.counts.low} | ${(x.durationMs / 1000).toFixed(0)}s |`);
   writeIfChanged(join(runRoot, 'summary.json'), json({ schemaVersion: RESULT_SCHEMA_VERSION, runId, app: opts.app, env: envName, verdict: overall, scopes: summaries.map(({ findings: _f, ...rest }) => rest) }));

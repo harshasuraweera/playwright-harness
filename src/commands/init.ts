@@ -4,19 +4,16 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WORKSPACE_CONFIG } from '../config/load.ts';
 import type { PrimitiveResult } from '../core/result.ts';
+import { APP_DIRS, HARNESS_ROOT } from '../core/paths.ts';
 
-export const HARNESS_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+// Re-exported for existing importers.
+export { APP_DIRS, HARNESS_ROOT };
+import { LOCK, recordLock } from '../upgrade/upgrade.ts';
+
 const SCAFFOLD = join(HARNESS_ROOT, 'scaffold');
 const FALLBACK_PLAYWRIGHT = '1.65.2';
 export const DEFAULT_URL = 'https://demo.playwright.dev/todomvc/';
 
-const APP_DIRS = [
-  'inputs', 'model', 'model/rules', 'evidence', 'cases', 'specs',
-  'tests/e2e', 'tests/api', 'tests/a11y', 'tests/perf', 'tests/compat', 'tests/security', 'tests/visual',
-  'tests/pages', 'tests/fixtures', 'tests/helpers', 'tests/steps',
-  'data/static', 'data/factories', 'data/seeds', 'data/environments',
-  'auth', 'baselines', 'results/history',
-];
 const WORKSPACE_DIRS = ['.claude/agents', '.claude/skills', '.claude/commands', 'templates', 'knowledge', 'ci/github', 'ci/gitlab', 'ci/jenkins', 'reports'];
 
 export interface InitOptions {
@@ -160,6 +157,9 @@ export function init(dir: string, opts: InitOptions): PrimitiveResult<{ workspac
   writeFileSync(join(root, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');
   written.push(join(root, 'package.json'));
   written.push(...scaffoldApp(root, opts));
+  // The lock records the harness version and the generated files' hashes, so "qeh upgrade" can tell edits apart.
+  recordLock(root);
+  written.push(join(root, LOCK));
 
   if (opts.install) {
     if (!run('npm', ['install', '--no-audit', '--no-fund'], root)) {

@@ -25,6 +25,8 @@ const PRODUCTS = [
 ];
 const sessions = new Map(); // sid -> { user, cart: [{ itemId, productId, quantity }] }
 let nextItem = 1;
+const NOTES = [];
+let nextNote = 1;
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const session = (req) => sessions.get(/(?:^|;\s*)sid=([a-f0-9]+)/.exec(req.headers.cookie ?? '')?.[1] ?? '');
@@ -180,6 +182,27 @@ const server = createServer(async (req, res) => {
       const i = u.cart.findIndex((x) => x.itemId === Number(item[1]));
       if (i < 0) return json(res, 404, { error: 'item not found' });
       u.cart.splice(i, 1);
+      res.writeHead(204);
+      return res.end();
+    }
+    // Shared notes, for test-data seeding and sweeping (any signed-in user).
+    if (p === '/api/notes' && req.method === 'GET') { const u = requireUser(req, res); return u && json(res, 200, NOTES); }
+    if (p === '/api/notes' && req.method === 'POST') {
+      const u = requireUser(req, res);
+      if (!u) return;
+      let data; try { data = JSON.parse((await readBody(req)).text ?? ''); } catch { return json(res, 400, { error: 'invalid JSON' }); }
+      if (typeof data?.name !== 'string' || !data.name) return json(res, 400, { error: 'name is required' });
+      const note = { id: nextNote++, name: data.name };
+      NOTES.push(note);
+      return json(res, 201, note);
+    }
+    const note = /^\/api\/notes\/(\d+)$/.exec(p);
+    if (note && req.method === 'DELETE') {
+      const u = requireUser(req, res);
+      if (!u) return;
+      const i = NOTES.findIndex((n) => n.id === Number(note[1]));
+      if (i < 0) return json(res, 404, { error: 'note not found' });
+      NOTES.splice(i, 1);
       res.writeHead(204);
       return res.end();
     }

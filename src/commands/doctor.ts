@@ -6,6 +6,7 @@ import { CONFIG_SCHEMA_VERSION } from '../config/schema.ts';
 import { type Check, type PrimitiveResult, worst } from '../core/result.ts';
 import { collectSecretRefs, loadDotEnv } from '../core/secrets.ts';
 import { kbStatus } from '../kb/status.ts';
+import { lockStatus } from '../upgrade/upgrade.ts';
 import { scanSecrets } from './guard.ts';
 
 const REQUIRED_APP_PATHS = ['app.config.ts', 'playwright.config.ts', 'tests/seed.spec.ts', 'cases', 'model', 'inputs', 'data', 'results'];
@@ -50,6 +51,9 @@ export async function doctor(root: string): Promise<PrimitiveResult> {
   add(existsSync(join(root, 'package-lock.json'))
     ? { id: 'lockfile', status: 'ok', message: 'package-lock.json present' }
     : { id: 'lockfile', status: 'warn', message: 'no lockfile', hint: 'Run "npm install" and commit package-lock.json' });
+
+  const lock = lockStatus(root);
+  add({ id: 'harness-version', status: lock.status, message: lock.message });
 
   const kb = kbStatus(root);
   add({ id: 'kb', status: kb.status, message: kb.message, hint: kb.status === 'ok' ? undefined : 'Run "qeh kb refresh"' });
