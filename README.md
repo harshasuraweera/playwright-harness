@@ -63,5 +63,6 @@ The recommended answers in section 17 are adopted: npm CLI first with a plugin w
 | `qeh results list/diff/prune` (FR-RES-03); `qeh data seed/sweep/catalog` with `@qeh/core/data` (FR-DATA-03..06); app fixtures in rendered tests | Done |
 | `qeh upgrade` with `qeh.lock.json` (NFR-MNT-01, FR-CFG-07): migrations, unedited scaffold files replaced, edited ones proposed, settings merged | Done |
 | Impact-based selection (FR-EXE-06): `qeh run --impact <base>`, wired into pull-request pipelines | Done |
-| Shuffle mode with a seed inside one run (FR-EXE-02), structured agent logs (NFR-OBS-01), ZAP and k6 packs, Gherkin languages other than English | Next |
+| Shuffle with a recorded seed (`qeh run --shuffle`, gate G5) and named test locks from cases (FR-EXE-02); Gherkin keywords in any Cucumber dialect (FR-TD-04); structured primitive and agent logs in `.qeh/logs/`, rule decisions with who and when (NFR-OBS-01); optional ZAP baseline in the security scope (FR-SEC-05) | Done; German features, a lock and a shuffled run verified on TodoMVC; ZAP verified against its report format only (no Docker daemon here) |
+| k6 load-test pack (FR-PERF-05, could) | Not started |
 | Healing, triage, CI generators, tracker sync | Planned |

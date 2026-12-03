@@ -64,6 +64,8 @@ const Scopes = z.strictObject({
     allowlist: z.array(z.string()),
     scopeFile: z.string(),
     failOn: z.enum(['low', 'medium', 'high']),
+    // Optional OWASP ZAP baseline scan in a container (FR-SEC-05); pin an exact image tag (NFR-DET-01).
+    zap: z.strictObject({ enabled: z.boolean(), image: z.string() }),
   }),
 });
 
@@ -106,6 +108,8 @@ export const EffectiveAppConfig = z
       retentionDays: z.number().int().positive(),
       branch: z.string(), // the main branch: merges run regression
     }),
+    // Gherkin output (FR-TD-04): feature keywords in this language (Cucumber dialect code, e.g. en, de, fr).
+    gherkin: z.strictObject({ language: z.string().regex(/^[a-z]{2,3}(-[a-z0-9]+)*$/i) }),
     // Impact selection (FR-EXE-06): application source paths (globs from the repository root) to routes or tags.
     impact: z.strictObject({
       map: z.array(z.strictObject({ paths: z.array(z.string()).min(1), routes: z.array(z.string()).optional(), tags: z.array(z.string()).optional() })),

@@ -30,6 +30,7 @@ export interface RunOptions {
   shard?: string;
   repeatEach?: number;
   impact?: string; // base ref for impact selection, e.g. origin/main
+  shuffle?: boolean | string; // true: random seed; a string or number: that seed
   extra: string[];
 }
 
@@ -170,6 +171,9 @@ export async function run(root: string, opts: RunOptions): Promise<PrimitiveResu
   if (grep) args.push('--grep', grep);
   if (opts.shard) args.push('--shard', opts.shard);
   if (opts.repeatEach) args.push('--repeat-each', String(opts.repeatEach));
+  // Random order with a recorded seed exposes hidden dependencies and reproduces exactly (FR-EXE-02, NFR-DET-02).
+  const shuffleSeed = opts.shuffle === undefined ? undefined : opts.shuffle === true ? String(randomBytes(4).readUInt32BE(0)) : String(opts.shuffle);
+  if (shuffleSeed) args.push('--shuffle', shuffleSeed);
   args.push(...opts.extra);
 
   const manifest = {
@@ -192,6 +196,7 @@ export async function run(root: string, opts: RunOptions): Promise<PrimitiveResu
     grep: grep ?? null,
     impact: impact ? { base: impact.base, cases: impact.cases, tags: impact.tags, broad: impact.broad, reasons: impact.reasons } : null,
     shard: opts.shard ?? null,
+    shuffleSeed: shuffleSeed ?? null,
     ci: !!process.env.CI,
     command: ['playwright', ...args.map((a) => (a.startsWith(root) ? relative(root, a) : a))],
   };

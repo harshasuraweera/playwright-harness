@@ -31,6 +31,7 @@ export interface Rule extends Omit<Hypothesis, 'key'> {
   key: string;
   status: 'proposed' | 'approved' | 'rejected' | 'defect-suspected';
   decidedBy?: string;
+  decidedAt?: string; // when the decision was recorded (NFR-OBS-01)
   stale?: boolean;
 }
 
@@ -47,7 +48,7 @@ export function loadRules(root: string, app: string): Rule[] {
 }
 
 export function writeRule(root: string, app: string, r: Rule): boolean {
-  const ordered = { id: r.id, status: r.status, ...(r.decidedBy ? { decidedBy: r.decidedBy } : {}), ...(r.stale ? { stale: true } : {}), statement: r.statement, kind: r.kind, page: r.page, roles: r.roles, confidence: r.confidence, evidence: r.evidence, ...(r.probe ? { probe: r.probe } : {}), key: r.key };
+  const ordered = { id: r.id, status: r.status, ...(r.decidedBy ? { decidedBy: r.decidedBy } : {}), ...(r.decidedAt ? { decidedAt: r.decidedAt } : {}), ...(r.stale ? { stale: true } : {}), statement: r.statement, kind: r.kind, page: r.page, roles: r.roles, confidence: r.confidence, evidence: r.evidence, ...(r.probe ? { probe: r.probe } : {}), key: r.key };
   return writeIfChanged(join(rulesDir(root, app), `${r.id}.yaml`), YAML.stringify(ordered, { lineWidth: 0 }));
 }
 
@@ -63,7 +64,7 @@ export function mergeRules(existing: Rule[], hypotheses: Hypothesis[]): { rules:
     const prev = byKey.get(h.key);
     if (prev) {
       const { stale: _s, ...rest } = prev;
-      rules.push({ ...rest, ...h, id: prev.id, status: prev.status, ...(prev.decidedBy ? { decidedBy: prev.decidedBy } : {}), statement: prev.status === 'proposed' ? h.statement : prev.statement });
+      rules.push({ ...rest, ...h, id: prev.id, status: prev.status, ...(prev.decidedBy ? { decidedBy: prev.decidedBy } : {}), ...(prev.decidedAt ? { decidedAt: prev.decidedAt } : {}), statement: prev.status === 'proposed' ? h.statement : prev.statement });
     } else {
       const id = `BR-${String(next++).padStart(4, '0')}`;
       rules.push({ ...h, id, status: 'proposed' });
@@ -225,7 +226,7 @@ export function setRuleStatus(root: string, app: string, ids: string[], status: 
   for (const id of ids) {
     const r = rules.find((x) => x.id === id);
     if (!r) return { primitive: 'rules set', status: 'fail', errors: [`${id} not found`] };
-    if (writeRule(root, app, { ...r, status, decidedBy: by })) changed.push(id);
+    if (writeRule(root, app, { ...r, status, decidedBy: by, decidedAt: new Date().toISOString() })) changed.push(id);
   }
   writeIfChanged(join(root, 'apps', app, 'model', 'business-rules.md'), rulesMarkdown(loadRules(root, app)));
   return { primitive: 'rules set', status: 'ok', data: { changed } };

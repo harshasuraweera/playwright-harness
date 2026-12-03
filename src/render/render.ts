@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, posix, relative } from 'node:path';
 import { type Case, loadCases } from '../cases/schema.ts';
@@ -87,6 +88,12 @@ function tags(c: Case): string[] {
   return [`@${c.id}`, `@priority-${c.priority}`, ...c.rules.map((r) => `@${r}`), ...c.tags.map((t) => `@${t}`), ...(unapproved ? ['@characterization'] : [])];
 }
 
+// Named test locks (Playwright 1.63+) keep tests that share a resource from running at the same time (FR-EXE-02).
+function lockOption(c: Case): string {
+  const lock = (c.data as { lock?: unknown } | undefined)?.lock;
+  return typeof lock === 'string' && lock ? `, lock: ${JSON.stringify(lock)}` : '';
+}
+
 function annotations(c: Case): { type: string; description: string }[] {
   return [
     { type: 'case', description: c.id },
@@ -121,6 +128,7 @@ function renderSpec(root: string, tpl: string, c: Case, casePathRel: string, out
     title: JSON.stringify(`${c.id} ${c.title}`),
     tags: JSON.stringify(tags(c)),
     annotations: JSON.stringify(annotations(c)),
+    lockOption: lockOption(c),
     fixme,
     fixtures: fixtures.length ? `{ ${fixtures.join(', ')} }` : '{}',
     steps: steps.map((s) => ({
@@ -133,9 +141,29 @@ function renderSpec(root: string, tpl: string, c: Case, casePathRel: string, out
   return withHash(renderTemplate(tpl, view));
 }
 
+// Gherkin keywords in the configured language, from Cucumber's own dialect table (the one playwright-bdd parses).
+type Dialect = Record<'feature' | 'scenario' | 'given' | 'when' | 'then' | 'and', string[]>;
+const dialects = createRequire(import.meta.url)('@cucumber/gherkin/dist/src/gherkin-languages.json') as Record<string, Dialect>;
+
+export function gherkinKeywords(language: string) {
+  const d = dialects[language];
+  if (!d) throw new Error(`unknown Gherkin language "${language}"; use a code such as en, de, fr, es, nl`);
+  const pick = (list: string[]) => list.find((k) => k.trim() !== '*')!.trim();
+  // "Scenario" reads better than "Example" where a dialect offers both.
+  const scenario = d.scenario.find((k) => /cen|szen/i.test(k)) ?? d.scenario[0]!;
+  return { feature: d.feature[0]!, scenario, given: pick(d.given), when: pick(d.when), then: pick(d.then), and: pick(d.and) };
+}
+
+let gherkinLanguage = 'en';
+
 function renderFeature(tpl: string, c: Case, casePathRel: string, steps: PlannedStep[]): string {
   let prev: Kind | undefined;
+  const kw = gherkinKeywords(gherkinLanguage);
+  const localized: Record<Kind, string> = { given: kw.given, when: kw.when, then: kw.then };
   const view = {
+    language: gherkinLanguage === 'en' ? '' : gherkinLanguage,
+    featureKw: kw.feature,
+    scenarioKw: kw.scenario,
     id: c.id,
     rules: c.rules.join(',') || 'none',
     source: `${c.source.kind}:${c.source.ref}`,
@@ -146,7 +174,7 @@ function renderFeature(tpl: string, c: Case, casePathRel: string, steps: Planned
     scenarioTags: steps.some((s) => !s.def) ? '@fixme' : `@${c.source.kind}`,
     scenario: `${c.id} ${c.title}`,
     steps: steps.map((s) => {
-      const keyword = s.kind === prev ? 'And' : KEYWORD[s.kind];
+      const keyword = s.kind === prev ? kw.and : localized[s.kind];
       prev = s.kind;
       return { keyword, text: s.text };
     }),
@@ -172,7 +200,7 @@ function renderApi(tpl: string, c: Case, casePathRel: string): string {
   });
   return withHash(renderTemplate(tpl, {
     id: c.id, rules: c.rules.join(',') || 'none', source: `${c.source.kind}:${c.source.ref}`, hash: HASH_TOKEN, casePath: casePathRel,
-    describe: JSON.stringify(c.section.join(' > ')), title: JSON.stringify(`${c.id} ${c.title}`), tags: JSON.stringify(tags(c)), annotations: JSON.stringify(annotations(c)),
+    describe: JSON.stringify(c.section.join(' > ')), title: JSON.stringify(`${c.id} ${c.title}`), tags: JSON.stringify(tags(c)), annotations: JSON.stringify(annotations(c)), lockOption: lockOption(c),
     server: JSON.stringify(api.server), security: api.security ? JSON.stringify(api.security) : 'undefined',
     steps, cleanup: JSON.stringify(api.cleanup.map(({ schema: _s, ...r }) => r)),
   }));
@@ -184,8 +212,9 @@ function listGenerated(dir: string, out: string[] = []): string[] {
     const p = join(dir, e.name);
     if (e.isDirectory()) listGenerated(p, out);
     else if (e.name.endsWith('.spec.ts') || e.name.endsWith('.feature')) {
-      const marker = e.name.endsWith('.feature') ? '# qeh:generated' : '// qeh:generated';
-      if (readFileSync(p, 'utf8').startsWith(marker)) out.push(p);
+      // A non-English feature starts with its "# language:" line, so the marker may be on line 2.
+      const head = readFileSync(p, 'utf8').split('\n', 2).join('\n');
+      if (e.name.endsWith('.feature') ? /^(# language: \S+\n)?# qeh:generated/.test(head) : head.startsWith('// qeh:generated')) out.push(p);
     }
   }
   return out;
@@ -200,6 +229,7 @@ export async function render(root: string, opts: RenderOptions): Promise<Primiti
   if (caseErrors.length) return { primitive: 'render', status: 'fail', errors: caseErrors };
   const { defs, errors: libraryErrors } = readStepLibrary(root, join(testsDir, 'steps'));
   ruleStatus = new Map(loadRules(root, opts.app).map((r) => [r.id, r.status]));
+  gherkinLanguage = cfg.gherkin.language;
 
   const specTpl = loadTemplate(root, 'playwright', 'spec.ts.tpl').source;
   const featureTpl = loadTemplate(root, 'gherkin', 'feature.tpl').source;
