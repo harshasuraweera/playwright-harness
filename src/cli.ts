@@ -12,6 +12,7 @@ import { DEFAULT_URL, HARNESS_ROOT, init, scaffoldApp } from './commands/init.ts
 import { run } from './commands/run.ts';
 import { authLogin } from './commands/auth.ts';
 import { emit, type PrimitiveResult } from './core/result.ts';
+import { approve, ask, canAsk } from './core/needs.ts';
 import { syncAgents } from './kb/agents.ts';
 import { buildAgents } from './agents/build.ts';
 import { refresh } from './kb/refresh.ts';
@@ -43,6 +44,7 @@ import { render } from './render/render.ts';
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const program = new Command('qeh').version(version).description('AI QE Harness core primitives');
 program.option('--json', 'print the structured result as JSON');
+program.option('--approve <id...>', 'approvals a person has already given (ids from a BLOCKED result)');
 
 const asJson = () => !!program.opts().json;
 
@@ -55,10 +57,20 @@ function workspace(): string {
 async function action(fn: () => Promise<PrimitiveResult> | PrimitiveResult, name: string): Promise<void> {
   const t0 = Date.now();
   let result: PrimitiveResult;
-  try {
-    result = await fn();
-  } catch (e) {
-    result = { primitive: name, status: 'fail', errors: [(e as Error).message] };
+  approve(program.opts().approve ?? []);
+  const root0 = findWorkspaceRoot();
+  // A BLOCKED command changed nothing yet: ask for what it needs and run it again (core/needs.ts).
+  for (let attempt = 0; ; attempt++) {
+    try {
+      result = await fn();
+    } catch (e) {
+      result = { primitive: name, status: 'fail', errors: [(e as Error).message] };
+    }
+    if (!result.needs?.length || attempt >= 5 || !canAsk(asJson())) break;
+    if (!(await ask(root0, result))) {
+      result = { ...result, errors: [...(result.errors ?? []), 'stopped: a required input or approval was not given'] };
+      break;
+    }
   }
   emit(result, asJson());
   // Every primitive run leaves one structured, redacted log line in the workspace (NFR-OBS-01).
@@ -81,11 +93,12 @@ program
   .option('--skip-install', 'do not run npm install or download browsers')
   .option('--force', 'scaffold into a non-empty folder without overwriting user files')
   .option('--no-kb', 'do not build the knowledge base')
+  .option('--core <spec>', 'npm spec for @qeh/core in the workspace (default: this checkout, the ~/.qeh tarball, or the version)')
   .action((dir: string | undefined, o) =>
     action(async () => {
       const result = init(dir ?? '.', {
         app: o.app, url: o.url, envName: o.env, envClass: o.envClass, style: o.style,
-        playwrightVersion: o.playwrightVersion, install: !o.skipInstall, force: !!o.force,
+        playwrightVersion: o.playwrightVersion, install: !o.skipInstall, force: !!o.force, ...(o.core ? { core: o.core } : {}),
       });
       if (result.status === 'fail') return result;
       if (o.skipInstall || !o.kb) {
@@ -289,13 +302,14 @@ program
   .description('accept the current accessibility violations of a run into the baseline, with an owner and an expiry date')
   .requiredOption('--app <name>', 'application')
   .requiredOption('--run <runId>', 'audit run whose accessibility findings to accept')
+  .option('--env <name>', 'environment of the run')
   .requiredOption('--owner <who>', 'person responsible for fixing them')
   .requiredOption('--expires <date>', 'YYYY-MM-DD after which they count again')
   .requiredOption('--reason <text>', 'why they are accepted for now')
   .action((o) => action(async () => {
     const root = workspace();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(o.expires)) throw new Error('--expires must be YYYY-MM-DD');
-    const cfg = await loadAppConfig(root, o.app);
+    const cfg = await loadAppConfig(root, o.app, { env: o.env });
     const file = join(root, 'apps', o.app, 'results', cfg.defaultEnvironment, o.run, 'accessibility', 'findings.json');
     if (!existsSync(file)) throw new Error(`no accessibility findings for run ${o.run}`);
     const added = acceptIntoBaseline(join(root, 'apps', o.app, cfg.scopes.accessibility.baseline), JSON.parse(readFileSync(file, 'utf8')), o.owner, o.expires, o.reason);
@@ -320,22 +334,24 @@ data.command('catalog').description('list datasets, owners, expiry and the tests
 const tri = program.command('triage').description('classify failures, group root causes, draft defects, track flakes');
 tri
   .option('--app <name>', 'application')
+  .option('--env <name>', 'environment whose results to read (default: the app default)')
   .option('--run <runId>', 'run to triage (default: latest)')
   .option('--flake-window <n>', 'runs to compute flake rates over', (v) => Number(v), 20)
   .option('--flake-threshold <ratio>', 'flake rate that proposes quarantine', (v) => Number(v), 0.1)
   .action((o) => action(() => {
     if (!o.app) throw new Error('--app is required');
-    return triage(workspace(), { app: o.app, run: o.run, flakeWindow: o.flakeWindow, flakeThreshold: o.flakeThreshold });
+    return triage(workspace(), { app: o.app, env: o.env, run: o.run, flakeWindow: o.flakeWindow, flakeThreshold: o.flakeThreshold });
   }, 'triage'));
 program
   .command('triage-file')
   .description('file a triaged defect to GitHub Issues or Jira after review (dry run without --send)')
   .requiredOption('--app <name>', 'application')
+  .option('--env <name>', 'environment whose results to read')
   .requiredOption('--group <id>', 'triage group ID, e.g. G-1a2b3c4d')
   .addOption(new Option('--to <tracker>', 'tracker').choices(['github', 'jira']).makeOptionMandatory())
   .option('--run <runId>', 'run (default: latest)')
   .option('--send', 'actually file it (the approval)')
-  .action((o) => action(() => fileDefect(workspace(), o.app, { run: o.run, group: o.group, to: o.to, send: !!o.send }), 'triage file'));
+  .action((o) => action(() => fileDefect(workspace(), o.app, { env: o.env, run: o.run, group: o.group, to: o.to, send: !!o.send }), 'triage file'));
 
 const heal = program.command('heal').description('healing primitives for the healer agent');
 heal
@@ -343,8 +359,9 @@ heal
   .description('gather the evidence for healing one failing case')
   .requiredOption('--app <name>', 'application')
   .requiredOption('--case <id>', 'failing case ID')
+  .option('--env <name>', 'environment whose results to read')
   .option('--run <runId>', 'run (default: latest)')
-  .action((o) => action(() => healBundle(workspace(), o.app, o.run, o.case), 'heal bundle'));
+  .action((o) => action(() => healBundle(workspace(), o.app, o.run, o.case, o.env), 'heal bundle'));
 heal
   .command('check')
   .description('verify a patch stays within the allowed changes (no weakened assertions, retries, timeouts or skips)')
@@ -375,24 +392,28 @@ results
 
 const ci = program.command('ci').description('CI pipelines');
 const providers = new Option('--provider <provider...>', 'github, gitlab and/or jenkins (default: ci.providers)').choices(['github', 'gitlab', 'jenkins']);
-ci.command('generate').addOption(providers).action((o) => action(async () => ciGenerate(workspace(), o.provider ?? (await firstAppConfig()).ci.providers), 'ci generate'));
-ci.command('validate').addOption(providers).action((o) => action(async () => ciValidate(workspace(), o.provider ?? (await firstAppConfig()).ci.providers), 'ci validate'));
+ci.command('generate').addOption(providers).action((o) => action(async () => ciGenerate(workspace(), o.provider ?? (await ciProviders())), 'ci generate'));
+ci.command('validate').addOption(providers).action((o) => action(async () => ciValidate(workspace(), o.provider ?? (await ciProviders())), 'ci validate'));
 
 const sync = program.command('sync').description('exchange results with trackers (dry run without --send)');
 sync
   .command('testrail')
   .requiredOption('--app <name>', 'application')
   .requiredOption('--testrail-run <id>', 'TestRail run ID', (v) => Number(v))
+  .option('--env <name>', 'environment whose results to send')
   .option('--run <runId>', 'qeh run (default: latest)')
   .option('--send', 'actually send (the approval)')
-  .action((o) => action(() => syncTestRail(workspace(), o.app, { run: o.run, testrailRun: o.testrailRun, send: !!o.send }), 'sync testrail'));
+  .action((o) => action(() => syncTestRail(workspace(), o.app, { env: o.env, run: o.run, testrailRun: o.testrailRun, send: !!o.send }), 'sync testrail'));
 
-async function firstAppConfig() {
+// Workspace-level commands combine every app's settings: CI providers are unioned, the knowledge base
+// takes the strictest policy (the shortest age limit, strict if any app is strict).
+async function allAppConfigs() {
   const root = workspace();
   const apps = listApps(root);
   if (!apps.length) throw new Error('no applications under apps/');
-  return loadAppConfig(root, apps[0]!);
+  return Promise.all(apps.map((a) => loadAppConfig(root, a)));
 }
+const ciProviders = async () => [...new Set((await allAppConfigs()).flatMap((c) => c.ci.providers))];
 
 const kb = program.command('kb').description('version-matched Playwright knowledge base');
 kb
@@ -419,10 +440,11 @@ kb
   .command('status')
   .description('report knowledge base version and age; fails in strict mode when stale or mismatched')
   .option('--strict', 'treat a stale or mismatched knowledge base as a failure')
-  .option('--max-age-days <n>', 'age limit', (v) => Number(v), 14)
+  .option('--max-age-days <n>', 'age limit (default: kb.maxAgeDays, 14)', (v) => Number(v))
   .action((o) =>
-    action(() => {
-      const s = kbStatus(workspace(), { maxAgeDays: o.maxAgeDays, strict: !!o.strict });
+    action(async () => {
+      const kbs = (await allAppConfigs().catch(() => [])).map((c) => c.kb);
+      const s = kbStatus(workspace(), { maxAgeDays: o.maxAgeDays ?? (kbs.length ? Math.min(...kbs.map((k) => k.maxAgeDays)) : 14), strict: !!o.strict || kbs.some((k) => k.strict) });
       return { primitive: 'kb status', status: s.status, data: s, checks: [{ id: 'kb', status: s.status, message: s.message }] };
     }, 'kb status'));
 kb.command('verify').description('type-check and run every verified pattern').action(() => action(() => verifyPatterns(workspace()), 'kb verify'));

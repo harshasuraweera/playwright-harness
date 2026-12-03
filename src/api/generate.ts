@@ -1,8 +1,10 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { CASE_SCHEMA_VERSION, type Case, casePath, loadCases, serializeCase, sourceHash } from '../cases/schema.ts';
 import { loadAppConfig } from '../config/load.ts';
 import { json, writeIfChanged } from '../core/fsutil.ts';
 import type { PrimitiveResult } from '../core/result.ts';
+import { answer, blocked } from '../core/needs.ts';
 import { type ApiSpec, type Json, type Operation, parseSpec, readSpecSource } from './spec.ts';
 
 // Deterministic API case generation from an OpenAPI description. Each case is a canonical case with
@@ -276,7 +278,12 @@ export function coverage(spec: ApiSpec, cases: Case[]): ApiCoverage {
 export async function planFromSpec(root: string, app: string, specRef?: string): Promise<PrimitiveResult> {
   const cfg = await loadAppConfig(root, app);
   const appDir = join(root, 'apps', app);
-  const ref = specRef ?? cfg.inputs.api?.openapi ?? 'model/inferred-openapi.yaml';
+  const inferred = 'model/inferred-openapi.yaml';
+  if (!specRef && !cfg.inputs.api?.openapi && !existsSync(join(appDir, inferred))) {
+    const b = blocked('plan', [{ id: 'input:openapi', kind: 'input', question: 'Path or URL of the OpenAPI/Swagger spec', hint: 'or set inputs.api.openapi in app.config.ts, or run qeh discover to infer one' }]);
+    if (b) return b;
+  }
+  const ref = specRef ?? cfg.inputs.api?.openapi ?? answer('input:openapi') ?? inferred;
   const spec = parseSpec(await readSpecSource(ref, appDir));
   const roles = cfg.scopes.api.roles ?? Object.keys(cfg.roles);
   const generated = generateApiCases(spec, roles, ref);

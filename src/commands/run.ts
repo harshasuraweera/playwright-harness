@@ -13,8 +13,9 @@ import { guardTarget } from './guard.ts';
 import { computeImpact, type Impact, impactGrep } from './impact.ts';
 import type { Finding } from '../scopes/common.ts';
 import { HARNESS_ROOT } from './init.ts';
-import { credentialsFor, freshSession, interactiveSignIn, signIn } from '../discover/auth.ts';
+import { credentialsFor, freshSession, interactiveSignIn, roleSecretNeeds, signIn } from '../discover/auth.ts';
 import { playwrightLib } from '../discover/discover.ts';
+import { approvalNeed, blocked } from '../core/needs.ts';
 import type { AppModel } from '../discover/infer.ts';
 import { readJson } from '../core/fsutil.ts';
 
@@ -164,8 +165,15 @@ export async function run(root: string, opts: RunOptions): Promise<PrimitiveResu
 
   const guard = guardTarget(cfg, envName, env.baseUrl, 'navigate');
   if (guard.status === 'fail') return { ...guard, primitive: 'run' } as PrimitiveResult<RunSummary>;
-
   const appDir = join(root, 'apps', opts.app);
+  const unsigned = Object.keys(cfg.roles).filter((r) => !freshSession(join(appDir, 'auth', `${r}.json`), cfg.auth.sessionHours));
+  if (env.class === 'production') {
+    const b = blocked('run', [approvalNeed(`run-production-${envName}`, `${envName} is a production-class environment and functional tests may submit forms or change data. Run them anyway?`, 'confirm the selected tests are read-only or use production-safe data')]);
+    if (b) return b as PrimitiveResult<RunSummary>;
+  }
+  const missing = opts.interactive ? undefined : blocked('run', roleSecretNeeds(cfg.roles, unsigned));
+  if (missing) return missing as PrimitiveResult<RunSummary>;
+
   const runId = newRunId();
   const scope = 'functional';
   const envDir = join(appDir, 'results', envName);

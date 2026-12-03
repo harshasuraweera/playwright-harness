@@ -5,6 +5,8 @@ import { HARNESS_ROOT } from '../commands/init.ts';
 import { readJson, writeIfChanged } from '../core/fsutil.ts';
 import type { PrimitiveResult } from '../core/result.ts';
 import { loadRules, type Rule } from '../discover/discover.ts';
+import { approvalNeed, blocked } from '../core/needs.ts';
+import { loadAppConfig } from '../config/load.ts';
 import type { AppModel, Risk } from '../discover/infer.ts';
 
 // Risk-ranked coverage plan (section 3, step 2) and canonical cases drafted from business rules.
@@ -123,6 +125,12 @@ export async function plan(root: string, opts: PlanOptions): Promise<PrimitiveRe
 
   if (opts.draftCases) {
     if (!model) return { primitive: 'plan', status: 'fail', errors: ['no app model; run "qeh discover" first'] };
+    const cfg = await loadAppConfig(root, opts.app);
+    const planText = existsSync(join(appDir, 'specs', 'coverage-plan.md')) ? readFileSync(join(appDir, 'specs', 'coverage-plan.md'), 'utf8') : '';
+    if (cfg.approvals.plan === 'required' && !/^status: approved$/m.test(planText)) {
+      const b = blocked('plan', [approvalNeed('plan', 'The coverage plan (specs/coverage-plan.md) is not approved. Draft cases from it anyway?', 'review the plan first, or set status: approved in its front matter')]);
+      if (b) return b;
+    }
     const max = Math.max(0, ...risks.map((r) => r.score));
     const statuses = opts.characterization ? ['approved', 'proposed'] : ['approved'];
     const existing = new Map(loadCases(join(appDir, 'cases'), 'discovery').cases.map((f) => [f.case.id, f]));
