@@ -7,6 +7,7 @@ import { json, readJson, writeIfChanged } from '../core/fsutil.ts';
 import type { PrimitiveResult } from '../core/result.ts';
 import { loadDotEnv, resolveSecret } from '../core/secrets.ts';
 import type { DefectDraft } from '../triage/triage.ts';
+import { blocked, secretNeed } from '../core/needs.ts';
 
 // Tracker sync (FR-IMP-11, FR-TRI-04). Dry run by default: the payload is written for review and nothing is
 // sent until --send, which is the explicit human approval. Tokens come from secret references only.
@@ -20,9 +21,9 @@ function latestRun(envDir: string): string | undefined {
 }
 
 // TestRail: one result per case linked to a TestRail case ID (status 1 passed, 5 failed, 4 retest for flaky).
-export async function syncTestRail(root: string, app: string, opts: { run?: string; testrailRun: number; send: boolean }): Promise<PrimitiveResult> {
+export async function syncTestRail(root: string, app: string, opts: { env?: string; run?: string; testrailRun: number; send: boolean }): Promise<PrimitiveResult> {
   loadDotEnv(root);
-  const cfg = await loadAppConfig(root, app);
+  const cfg = await loadAppConfig(root, app, { env: opts.env });
   const tr = cfg.trackers.testrail;
   if (!tr) return { primitive: 'sync testrail', status: 'fail', errors: ['trackers.testrail is not configured in app.config.ts'] };
   const appDir = join(root, 'apps', app);
@@ -33,13 +34,14 @@ export async function syncTestRail(root: string, app: string, opts: { run?: stri
   const triage = readJson<{ groups: { id: string; tests: string[]; defect?: unknown }[] }>(join(envDir, runId, 'triage.json'));
   const source = new Map(loadCases(join(appDir, 'cases')).cases.filter((f) => f.case.source.kind === 'testrail').map((f) => [f.case.id, f.case.source.ref]));
   const byCase = new Map<number, { status_id: number; comment: string; elapsed?: string }>();
+  let unmapped = 0;
   const walk = (suites: JsonSuite[] = []) => {
     for (const s of suites) {
       for (const sp of s.specs ?? []) for (const t of sp.tests) {
         const caseId = t.annotations?.find((a) => a.type === 'case')?.description;
         const ref = caseId ? source.get(caseId) : undefined;
         const num = ref ? Number(ref.replace(/^C/i, '')) : NaN;
-        if (!Number.isFinite(num)) continue;
+        if (!Number.isFinite(num)) { unmapped++; continue; }
         const status = t.status === 'expected' ? 1 : t.status === 'flaky' ? 4 : t.status === 'skipped' ? 0 : 5;
         if (!status) continue;
         const prev = byCase.get(num);
@@ -57,10 +59,17 @@ export async function syncTestRail(root: string, app: string, opts: { run?: stri
   const payload = { results };
   const out = join(envDir, runId, 'testrail-payload.json');
   writeIfChanged(out, json(payload));
-  if (!opts.send) return { primitive: 'sync testrail (dry run)', status: 'ok', data: { cases: results.length, run: opts.testrailRun }, artifacts: [relative(root, out)], warnings: ['nothing sent; review the payload and pass --send'] };
-  const user = resolveSecret(tr.user);
-  const token = resolveSecret(tr.token);
-  if (!user || !token) return { primitive: 'sync testrail', status: 'fail', errors: [`${tr.user} or ${tr.token} is not set`] };
+  // Credentials and unmapped tests are reported in the dry run, so the review sees them before --send.
+  const creds = [secretNeed(tr.user, 'TestRail user'), secretNeed(tr.token, 'TestRail API token')].filter((n) => !process.env[n.env!]);
+  const notes = [...(unmapped ? [`${unmapped} test result(s) have no TestRail case reference and are not reported`] : []), ...(results.length ? [] : ['no results map to TestRail cases'])];
+  if (!opts.send) {
+    return { primitive: 'sync testrail (dry run)', status: results.length && !creds.length ? 'ok' : 'warn', data: { cases: results.length, unmapped, run: opts.testrailRun }, artifacts: [relative(root, out)], warnings: ['nothing sent; review the payload and pass --send', ...notes, ...creds.map((n) => `${n.env} is not set; --send will ask for it`)] };
+  }
+  if (!results.length) return { primitive: 'sync testrail', status: 'fail', errors: notes };
+  const b = blocked('sync testrail', creds);
+  if (b) return b;
+  const user = resolveSecret(tr.user)!;
+  const token = resolveSecret(tr.token)!;
   const res = await fetch(`${tr.url.replace(/\/$/, '')}/index.php?/api/v2/add_results_for_cases/${opts.testrailRun}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: basic(user, token) }, body: JSON.stringify(payload) });
   return res.ok
     ? { primitive: 'sync testrail', status: 'ok', data: { sent: results.length, run: opts.testrailRun } }
@@ -79,9 +88,9 @@ function defectBody(groupId: string, d: DefectDraft): string {
 }
 
 // File a triaged defect after review, de-duplicated against open issues by the group's signature ID.
-export async function fileDefect(root: string, app: string, opts: { run?: string; group: string; to: 'github' | 'jira'; send: boolean }): Promise<PrimitiveResult> {
+export async function fileDefect(root: string, app: string, opts: { env?: string; run?: string; group: string; to: 'github' | 'jira'; send: boolean }): Promise<PrimitiveResult> {
   loadDotEnv(root);
-  const cfg = await loadAppConfig(root, app);
+  const cfg = await loadAppConfig(root, app, { env: opts.env });
   const envDir = join(root, 'apps', app, 'results', cfg.defaultEnvironment);
   const runId = opts.run ?? latestRun(envDir);
   const triage = runId ? readJson<{ groups: { id: string; category: string; defect?: DefectDraft }[] }>(join(envDir, runId, 'triage.json')) : undefined;

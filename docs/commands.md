@@ -207,8 +207,8 @@ Prerequisites: `@playwright/test` installed.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--strict` | off | Treat a stale, missing or mismatched knowledge base as a failure instead of a warning |
-| `--max-age-days <n>` | `14` | Age limit in days |
+| `--strict` | `kb.strict` of any app | Treat a stale, missing or mismatched knowledge base as a failure instead of a warning |
+| `--max-age-days <n>` | shortest `kb.maxAgeDays` across apps (14) | Age limit in days |
 
 Output: `data` with `installed`, `version`, `builtAt`, `ageDays`, `status` and `message`, and one `kb` check. Missing Playwright always fails.
 
@@ -705,11 +705,12 @@ What it does: Accepts the accessibility violations found in one audit run into t
 
 When to use it: When known violations cannot be fixed immediately and should not block the pipeline. Commit the baseline change through a pull request.
 
-Prerequisites: An audit run with accessibility findings in the app's default environment.
+Prerequisites: An audit run with accessibility findings in the selected environment (`--env`, default: the app's default environment).
 
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--app <name>` | required | Application |
+| `--env <name>` | app default | Environment whose results to read |
 | `--run <runId>` | required | Audit run whose findings to accept |
 | `--owner <who>` | required | Person responsible for fixing them |
 | `--expires <date>` | required | `YYYY-MM-DD` after which they count again |
@@ -880,11 +881,12 @@ What it does: Reads a functional run's failures, classifies each (product defect
 
 When to use it: After a failing run, before healing or filing defects.
 
-Prerequisites: At least one functional run with `results.json` in the app's default environment.
+Prerequisites: At least one functional run with `results.json` in the selected environment (`--env`, default: the app's default environment).
 
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--app <name>` | required | Application |
+| `--env <name>` | app default | Environment whose results to read |
 | `--run <runId>` | latest | Run to triage |
 | `--flake-window <n>` | `20` | Runs to compute flake rates over |
 | `--flake-threshold <ratio>` | `0.1` | Flake rate that proposes quarantine |
@@ -910,6 +912,7 @@ Prerequisites: `qeh triage` for that run. For GitHub, the `gh` CLI signed in (an
 | `--app <name>` | required | Application |
 | `--group <id>` | required | Triage group ID |
 | `--to <tracker>` | required | `github` or `jira` |
+| `--env <name>` | app default | Environment whose results to read |
 | `--run <runId>` | latest | Run |
 | `--send` | off | Actually file it |
 
@@ -933,6 +936,7 @@ Prerequisites: A functional run in which the case failed.
 | --- | --- | --- |
 | `--app <name>` | required | Application |
 | `--case <id>` | required | Failing case ID |
+| `--env <name>` | app default | Environment whose results to read |
 | `--run <runId>` | latest | Run |
 
 Output: the bundle path. Fails when no run exists or the case did not fail in it.
@@ -998,9 +1002,12 @@ Prerequisites: `trackers.testrail` configured with URL, user and token reference
 | --- | --- | --- |
 | `--app <name>` | required | Application |
 | `--testrail-run <id>` | required | TestRail run ID |
+| `--env <name>` | app default | Environment whose results to read |
 | `--run <runId>` | latest | qeh run |
 | `--send` | off | Actually send |
 
+
+The dry run reports test results that have no TestRail case reference and credentials that are not set, and returns `warn` for either. With `--send`, missing credentials are asked for (see Missing data and approvals), and a run with no mappable results fails instead of sending an empty payload.
 Output: `data.cases` and the payload path; fails when TestRail is not configured, no run exists, credentials are unset, or TestRail rejects the request.
 
 Example:
@@ -1065,7 +1072,7 @@ Prerequisites: Installed Playwright, at least one application, and a Git reposit
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--provider <p...>` | `ci.providers` of the first application | `github`, `gitlab` and/or `jenkins` |
+| `--provider <p...>` | `ci.providers` of all applications combined | `github`, `gitlab` and/or `jenkins` |
 
 Output: `artifacts` lists the written pipeline files.
 
@@ -1085,7 +1092,7 @@ Prerequisites: Generated pipelines; network access to check the image tag.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--provider <p...>` | `ci.providers` of the first application | Providers to validate |
+| `--provider <p...>` | `ci.providers` of all applications combined | Providers to validate |
 
 Output: one check per rule and file.
 

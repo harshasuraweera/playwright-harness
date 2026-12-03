@@ -20,8 +20,8 @@ const healDir = (root: string, app: string, caseId: string) => join(root, 'apps'
 
 // ---- Evidence bundle (FR-HEAL-01) ----
 
-export async function healBundle(root: string, app: string, runId: string | undefined, caseId: string): Promise<PrimitiveResult> {
-  const cfg = await loadAppConfig(root, app);
+export async function healBundle(root: string, app: string, runId: string | undefined, caseId: string, env?: string): Promise<PrimitiveResult> {
+  const cfg = await loadAppConfig(root, app, { env });
   const appDir = join(root, 'apps', app);
   const envDir = join(appDir, 'results', cfg.defaultEnvironment);
   const runs = existsSync(envDir) ? readdirSync(envDir).filter((d) => existsSync(join(envDir, d, 'functional', 'results.json'))).sort() : [];
