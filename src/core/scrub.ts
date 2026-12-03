@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
-import { redact } from './redact.ts';
+import { redactTokens } from './redact.ts';
 import { isZip, unzip, zip } from './zip.ts';
 
 // Removes tokens and credentials from run artifacts before anything is uploaded (FR-RES-05, FR-EXE-04):
@@ -32,7 +32,7 @@ export function scrubText(text: string, secrets: string[]): { text: string; n: n
     if (parts.length > 1) { n += parts.length - 1; out = parts.join(MASK); }
   }
   const before = out;
-  out = redact(out);
+  out = redactTokens(out);
   if (out !== before) n++;
   return { text: out, n };
 }

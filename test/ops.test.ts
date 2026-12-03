@@ -47,6 +47,20 @@ test('AC-11: secrets are scrubbed from traces inside blobs, HAR, the HTML report
   assert.equal(scrubDir(dir, [SECRET]).files, 0, 'a second scrub changes nothing');
 });
 
+test('scrubbing keeps structured files valid: a timestamp that passes the Luhn check is not masked', () => {
+  const luhn = (s: string) => [...s].reverse().reduce((n, ch, i) => { let d = Number(ch); if (i % 2) d = d * 2 > 9 ? d * 2 - 9 : d * 2; return n + d; }, 0) % 10 === 0;
+  let ts = 1764744000000;
+  while (!luhn(String(ts))) ts++;
+  const dir = join(workspace(), 'run2');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'results.json'), JSON.stringify({ startTime: ts, error: `Bearer abcdefgh12345678 and ${SECRET}` }));
+  scrubDir(dir, [SECRET]);
+  const parsed = JSON.parse(readFileSync(join(dir, 'results.json'), 'utf8'));
+  assert.equal(parsed.startTime, ts);
+  assert.doesNotMatch(parsed.error, new RegExp(SECRET));
+  assert.doesNotMatch(parsed.error, /abcdefgh12345678/);
+});
+
 test('test data: unique names carry the run and their age; changes are refused in production', async () => {
   process.env.QEH_RUN_ID = '20261203T064149Z-e812';
   const n = uniqueName('My Order', { workerIndex: 2 });
