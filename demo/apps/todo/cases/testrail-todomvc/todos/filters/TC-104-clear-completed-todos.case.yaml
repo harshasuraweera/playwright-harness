@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: TC-104
+title: Clear completed todos
+source:
+  kind: testrail
+  ref: C104
+  file: inputs/testrail-todomvc.csv
+section:
+  - Todos
+  - Filters
+scope: functional
+priority: low
+type: Functional
+tags: []
+preconditions:
+  - The todo app is open
+steps:
+  - action: Add the todo "Old task"
+  - action: Mark "Old task" as completed
+  - action: Clear the completed todos
+    expected: The list is empty
+rules: []
+refs:
+  - TODO-4
+status: imported
+extra:
+  Automation Type: Automated
+  Created By: <masked>
+  Section: Filters
+  Template: Test Case (Steps)
+sourceHash: 6f323b7e51e23656

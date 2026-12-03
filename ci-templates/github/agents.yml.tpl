@@ -14,6 +14,10 @@ permissions:
   issues: write
   actions: read
 
+defaults:
+  run:
+    working-directory: {{wd}}
+
 jobs:
   triage:
     if: ${{ vars.QEH_AGENT_JOBS == 'true' && github.event.workflow_run.conclusion == 'failure' }}
@@ -21,10 +25,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+{{harnessBuildGithub}}
       - uses: actions/download-artifact@v4
         with:
           name: qeh-{{app}}-report
-          path: apps/{{app}}/results/{{env}}
+          path: {{prefix}}apps/{{app}}/results/{{env}}
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
       - uses: anthropics/claude-code-action@v1

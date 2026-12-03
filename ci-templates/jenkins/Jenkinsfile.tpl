@@ -28,8 +28,9 @@ pipeline {
   stages {
     stage('Install') {
       steps {
-        sh 'npm ci'
-        sh 'npx qeh doctor'
+{{harnessBuildJenkins}}
+        sh '{{cd}}npm ci'
+        sh '{{cd}}npx qeh doctor'
       }
     }
     stage('Test') {
@@ -43,7 +44,7 @@ pipeline {
         stages {
           stage('Shard') {
             steps {
-              sh "npx qeh run --app {{app}} --profile ${params.QEH_PROFILE} --shard ${SHARD}/{{shards}}"
+              sh "{{cd}}npx qeh run --app {{app}} --profile ${params.QEH_PROFILE} --shard ${SHARD}/{{shards}}"
             }
           }
         }
@@ -52,11 +53,11 @@ pipeline {
   }
   post {
     always {
-      sh "mkdir -p all-blobs && find apps/{{app}}/results/{{env}} -path '*/blob/*.zip' -exec cp {} all-blobs/ + && npx qeh results merge --app {{app}} --from all-blobs || true"
-      sh 'npx qeh triage --app {{app}} || true'
-      junit allowEmptyResults: true, testResults: 'apps/{{app}}/results/{{env}}/*/functional/junit.xml'
-      archiveArtifacts artifacts: 'apps/{{app}}/results/{{env}}/**', allowEmptyArchive: true
-      publishHTML(target: [reportName: 'qeh {{app}}', reportDir: 'apps/{{app}}/results/{{env}}', reportFiles: '*/functional/report/index.html', keepAll: true, alwaysLinkToLastBuild: true, allowMissing: true])
+      sh "{{cd}}mkdir -p all-blobs && find apps/{{app}}/results/{{env}} -path '*/blob/*.zip' -exec cp {} all-blobs/ + && npx qeh results merge --app {{app}} --from all-blobs || true"
+      sh '{{cd}}npx qeh triage --app {{app}} || true'
+      junit allowEmptyResults: true, testResults: '{{prefix}}apps/{{app}}/results/{{env}}/*/functional/junit.xml'
+      archiveArtifacts artifacts: '{{prefix}}apps/{{app}}/results/{{env}}/**', allowEmptyArchive: true
+      publishHTML(target: [reportName: 'qeh {{app}}', reportDir: '{{prefix}}apps/{{app}}/results/{{env}}', reportFiles: '*/functional/report/index.html', keepAll: true, alwaysLinkToLastBuild: true, allowMissing: true])
     }
   }
 }

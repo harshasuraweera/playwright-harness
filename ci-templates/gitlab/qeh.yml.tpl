@@ -7,6 +7,8 @@
   variables:
     CI: 'true'
   before_script:
+{{harnessBuildGitlab}}
+    - cd {{wd}}
     - npm ci
   environment:
     name: {{env}}
@@ -31,7 +33,7 @@ qeh-{{app}}-test:
     when: always
     expire_in: {{retentionDays}} days
     paths:
-      - apps/{{app}}/results/{{env}}/
+      - {{prefix}}apps/{{app}}/results/{{env}}/
 
 qeh-{{app}}-report:
   extends: .qeh-{{app}}
@@ -42,14 +44,15 @@ qeh-{{app}}-report:
     - mkdir -p all-blobs && find apps/{{app}}/results/{{env}} -path '*/blob/*.zip' -exec cp {} all-blobs/ +
     - npx qeh results merge --app {{app}} --from all-blobs
   after_script:
-    - npx qeh triage --app {{app}} || true
+    # after_script starts in a fresh shell at the project root.
+    - cd {{wd}} && npx qeh triage --app {{app}} || true
   artifacts:
     when: always
     expire_in: {{retentionDays}} days
     paths:
-      - apps/{{app}}/results/{{env}}/
+      - {{prefix}}apps/{{app}}/results/{{env}}/
     reports:
-      junit: apps/{{app}}/results/{{env}}/*/functional/junit.xml
+      junit: {{prefix}}apps/{{app}}/results/{{env}}/*/functional/junit.xml
 
 qeh-{{app}}-audit:
   image: {{image}}
@@ -59,6 +62,8 @@ qeh-{{app}}-audit:
   environment:
     name: {{env}}
   before_script:
+{{harnessBuildGitlab}}
+    - cd {{wd}}
     - npm ci
   script:
     - npx qeh audit --app {{app}}
@@ -68,4 +73,4 @@ qeh-{{app}}-audit:
     when: always
     expire_in: {{retentionDays}} days
     paths:
-      - apps/{{app}}/results/{{env}}/
+      - {{prefix}}apps/{{app}}/results/{{env}}/

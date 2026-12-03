@@ -14,6 +14,10 @@ concurrency:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: {{wd}}
+
 jobs:
   audit:
     runs-on: ubuntu-latest
@@ -28,6 +32,7 @@ jobs:
 {{secretsEnv}}
     steps:
       - uses: actions/checkout@v4
+{{harnessBuildGithub}}
       - run: npm ci
       - name: Audit
         run: npx qeh audit --app {{app}}
@@ -38,5 +43,5 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: qeh-{{app}}-audit
-          path: apps/{{app}}/results/{{env}}/
+          path: {{prefix}}apps/{{app}}/results/{{env}}/
           retention-days: {{retentionDays}}

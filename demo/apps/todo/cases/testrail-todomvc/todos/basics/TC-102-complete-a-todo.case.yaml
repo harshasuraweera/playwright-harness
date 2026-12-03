@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: TC-102
+title: Complete a todo
+source:
+  kind: testrail
+  ref: C102
+  file: inputs/testrail-todomvc.csv
+section:
+  - Todos
+  - Basics
+scope: functional
+priority: critical
+type: Functional
+tags: []
+preconditions:
+  - The todo app is open
+steps:
+  - action: Add the todo "Pay rent"
+    expected: The list shows "Pay rent"
+  - action: Mark "Pay rent" as completed
+    expected: '"Pay rent" is shown as completed'
+rules: []
+refs:
+  - TODO-2
+status: imported
+extra:
+  Automation Type: Automated
+  Created By: <masked>
+  Section: Basics
+  Template: Test Case (Steps)
+sourceHash: 3eab58e47e9957b9

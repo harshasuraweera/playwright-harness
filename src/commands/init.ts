@@ -170,7 +170,9 @@ export function init(dir: string, opts: InitOptions): PrimitiveResult<{ workspac
   } else {
     warnings.push('dependencies not installed; run "npm install" and "npx playwright install chromium"');
   }
-  if (!existsSync(join(root, '.git'))) {
+  // A workspace inside an existing repository (a monorepo or a subfolder) must not get a nested repository.
+  const inRepo = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: root, encoding: 'utf8' }).stdout?.trim() === 'true';
+  if (!inRepo && !existsSync(join(root, '.git'))) {
     if (!run('git', ['init', '--quiet'], root)) warnings.push('git init failed; approvals rely on Git history (NFR-OBS-02)');
   }
 

@@ -1,0 +1,32 @@
+schemaVersion: 1
+id: TC-103
+title: Filter active todos
+source:
+  kind: testrail
+  ref: C103
+  file: inputs/testrail-todomvc.csv
+section:
+  - Todos
+  - Filters
+scope: functional
+priority: medium
+type: Functional
+tags: []
+preconditions:
+  - The todo app is open
+steps:
+  - action: Add the todo "Buy milk"
+  - action: Add the todo "Walk the dog"
+  - action: Mark "Buy milk" as completed
+  - action: Choose the filter "Active"
+    expected: The list shows only "Walk the dog"
+rules: []
+refs:
+  - TODO-3
+status: imported
+extra:
+  Automation Type: Automated
+  Created By: <masked>
+  Section: Filters
+  Template: Test Case (Steps)
+sourceHash: 6e43cd02b272e963

@@ -23,6 +23,10 @@ concurrency:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: {{wd}}
+
 jobs:
   test:
     name: test (shard ${{ matrix.shard }}/{{shards}})
@@ -45,6 +49,7 @@ jobs:
 {{secretsEnv}}
     steps:
       - uses: actions/checkout@v4
+{{harnessBuildGithub}}
       - run: npm ci
       - run: npx qeh doctor
       - name: Run tests
@@ -54,7 +59,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: qeh-{{app}}-blob-${{ matrix.shard }}
-          path: apps/{{app}}/results/{{env}}/*/functional/blob/*.zip
+          path: {{prefix}}apps/{{app}}/results/{{env}}/*/functional/blob/*.zip
           retention-days: {{retentionDays}}
 
   report:
@@ -72,11 +77,12 @@ jobs:
       HOME: /root
     steps:
       - uses: actions/checkout@v4
+{{harnessBuildGithub}}
       - run: npm ci
       - uses: actions/download-artifact@v4
         with:
           pattern: qeh-{{app}}-blob-*
-          path: all-blobs
+          path: {{prefix}}all-blobs
           merge-multiple: true
       # The merged verdict applies the policy in app.config.ts (FR-CI-08); this step fails the build.
       - name: Merge shards
@@ -92,7 +98,7 @@ jobs:
         uses: dorny/test-reporter@v1
         with:
           name: qeh {{app}} tests
-          path: apps/{{app}}/results/{{env}}/*/functional/junit.xml
+          path: {{prefix}}apps/{{app}}/results/{{env}}/*/functional/junit.xml
           reporter: java-junit
       - name: Upload HTML report
         if: ${{ !cancelled() }}
@@ -100,8 +106,8 @@ jobs:
         with:
           name: qeh-{{app}}-report
           path: |
-            apps/{{app}}/results/{{env}}/*/functional/report
-            apps/{{app}}/results/{{env}}/*/functional/junit.xml
-            apps/{{app}}/results/{{env}}/*/functional/summary.*
-            apps/{{app}}/results/{{env}}/*/triage.*
+            {{prefix}}apps/{{app}}/results/{{env}}/*/functional/report
+            {{prefix}}apps/{{app}}/results/{{env}}/*/functional/junit.xml
+            {{prefix}}apps/{{app}}/results/{{env}}/*/functional/summary.*
+            {{prefix}}apps/{{app}}/results/{{env}}/*/triage.*
           retention-days: {{retentionDays}}

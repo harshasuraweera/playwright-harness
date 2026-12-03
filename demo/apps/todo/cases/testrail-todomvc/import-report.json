@@ -1,0 +1,73 @@
+{
+  "input": "inputs/testrail-todomvc.csv",
+  "checksum": "b6014592c71e6c37705c8607df71a4eacbfb550da7fb745de4be0cc6d3c1204d",
+  "format": "csv",
+  "preset": "testrail-csv",
+  "confidence": "high",
+  "mapping": "inputs/testrail-todomvc.mapping.yaml",
+  "mappingApproved": true,
+  "suite": "testrail-todomvc",
+  "counts": {
+    "rows": 16,
+    "cases": 7,
+    "selected": 7,
+    "added": 7,
+    "changed": 0,
+    "unchanged": 0,
+    "requalified": 0,
+    "removed": 0,
+    "duplicates": 0,
+    "needsClarification": 1,
+    "emptySteps": 0,
+    "ambiguousSteps": 0,
+    "emptyRows": 0,
+    "orphanSteps": 0,
+    "maskedValues": 0
+  },
+  "columns": {
+    "total": 13,
+    "mapped": [
+      "ID",
+      "Preconditions",
+      "Priority",
+      "References",
+      "Section Hierarchy",
+      "Steps (Expected Result)",
+      "Steps (Step)",
+      "Title",
+      "Type"
+    ],
+    "unmapped": [
+      "Automation Type",
+      "Created By",
+      "Section",
+      "Template"
+    ],
+    "mappedPct": 69.2,
+    "valuesPreservedPct": 100
+  },
+  "duplicates": [],
+  "clarification": [
+    {
+      "id": "TC-107",
+      "issues": [
+        "step 1: expected result is vague: \"Works as expected\"",
+        "step 1: action is vague: \"Check everything\""
+      ]
+    }
+  ],
+  "staleTests": [],
+  "changes": {
+    "added": [
+      "TC-101",
+      "TC-102",
+      "TC-103",
+      "TC-104",
+      "TC-105",
+      "TC-106",
+      "TC-107"
+    ],
+    "changed": [],
+    "removed": []
+  }
+}
