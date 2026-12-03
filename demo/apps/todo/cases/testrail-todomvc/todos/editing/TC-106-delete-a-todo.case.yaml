@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: TC-106
+title: Delete a todo
+source:
+  kind: testrail
+  ref: C106
+  file: inputs/testrail-todomvc.csv
+section:
+  - Todos
+  - Editing
+scope: functional
+priority: medium
+type: Functional
+tags: []
+preconditions:
+  - The todo app is open
+steps:
+  - action: Add the todo "Throw away"
+  - action: Delete "Throw away"
+    expected: The list is empty
+rules: []
+refs:
+  - TODO-6
+status: imported
+extra:
+  Automation Type: Automated
+  Created By: <masked>
+  Section: Editing
+  Template: Test Case (Steps)
+sourceHash: 11f0938f8e2a1d56

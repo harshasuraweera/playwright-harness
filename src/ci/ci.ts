@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import YAML from 'yaml';
 import { installedPlaywright } from '../commands/doctor.ts';
 import { scanSecrets } from '../commands/guard.ts';
@@ -35,10 +35,35 @@ function secretNames(cfg: AppConfig): string[] {
   return [...new Set(collectSecretRefs({ roles: cfg.roles, trackers: cfg.trackers }).filter((r) => r.startsWith('env:')).map((r) => r.slice(4)))].sort();
 }
 
-function view(cfg: AppConfig, pw: string, provider: Provider) {
+// A workspace may live in a subfolder of its Git repository; pipelines then run from that folder, and a
+// local @qeh/core (file: dependency inside the repository) is built first.
+export interface Layout { gitRoot: string; wd: string; prefix: string; harnessDir?: string; error?: string }
+
+export function layout(root: string): Layout {
+  const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: root, encoding: 'utf8' });
+  const gitRoot = top.status === 0 ? resolve(top.stdout.trim()) : root;
+  const rel = relative(gitRoot, root).replace(/\\/g, '/');
+  const out: Layout = { gitRoot, wd: rel || '.', prefix: rel ? `${rel}/` : '' };
+  const spec: string | undefined = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies?.['@qeh/core'];
+  if (spec?.startsWith('file:')) {
+    const dir = relative(gitRoot, resolve(root, spec.slice(5))).replace(/\\/g, '/');
+    if (dir.startsWith('..')) out.error = `@qeh/core is a local path outside the repository (${spec}); CI cannot install it`;
+    else out.harnessDir = dir || '.';
+  }
+  return out;
+}
+
+function view(cfg: AppConfig, pw: string, provider: Provider, l: Layout) {
   const secrets = secretNames(cfg);
   const shards = Array.from({ length: cfg.ci.shards }, (_, i) => i + 1);
+  const h = l.harnessDir;
   return {
+    wd: l.wd,
+    prefix: l.prefix,
+    harnessBuildGithub: h ? `      - name: Build the local harness (@qeh/core)\n        working-directory: ${h}\n        run: npm ci && npm run build` : '',
+    harnessBuildGitlab: h ? `    - (cd "$CI_PROJECT_DIR/${h}" && npm ci && npm run build)` : '',
+    harnessBuildJenkins: h ? `        sh 'cd ${h} && npm ci && npm run build'` : '',
+    cd: l.prefix ? `cd ${l.wd} && ` : '',
     app: cfg.name,
     env: cfg.defaultEnvironment,
     branch: cfg.ci.branch,
@@ -62,24 +87,28 @@ export async function ciFiles(root: string, provider: Provider): Promise<CiFile[
   if (!pw) throw new Error('@playwright/test is not installed; the CI image tag must match it');
   const apps = listApps(root);
   if (!apps.length) throw new Error('no applications under apps/');
+  const l = layout(root);
+  if (l.error) throw new Error(l.error);
   const out: CiFile[] = [];
+  // Provider entry points (.github, .gitlab-ci.yml, Jenkinsfile) sit at the repository root.
+  const atRepo = (p: string) => relative(root, join(l.gitRoot, p)).replace(/\\/g, '/');
   const add = (path: string, src: string, v: object) => out.push({ path, content: withHash(renderCi(src, { ...v, hash: HASH })) });
   const cfgs = await Promise.all(apps.map((a) => loadAppConfig(root, a)));
   if (provider === 'github') {
     for (const cfg of cfgs) {
-      const v = view(cfg, pw, provider);
-      add(`.github/workflows/qeh-${cfg.name}-tests.yml`, template(root, 'github', 'tests.yml.tpl'), v);
-      add(`.github/workflows/qeh-${cfg.name}-audit.yml`, template(root, 'github', 'audit.yml.tpl'), v);
-      add(`.github/workflows/qeh-${cfg.name}-agents.yml`, template(root, 'github', 'agents.yml.tpl'), v);
+      const v = view(cfg, pw, provider, l);
+      add(atRepo(`.github/workflows/qeh-${cfg.name}-tests.yml`), template(root, 'github', 'tests.yml.tpl'), v);
+      add(atRepo(`.github/workflows/qeh-${cfg.name}-audit.yml`), template(root, 'github', 'audit.yml.tpl'), v);
+      add(atRepo(`.github/workflows/qeh-${cfg.name}-agents.yml`), template(root, 'github', 'agents.yml.tpl'), v);
     }
-    add('.github/workflows/qeh-kb.yml', template(root, 'github', 'kb.yml.tpl'), view(cfgs[0]!, pw, provider));
+    add(atRepo('.github/workflows/qeh-kb.yml'), template(root, 'github', 'kb.yml.tpl'), view(cfgs[0]!, pw, provider, l));
   } else if (provider === 'gitlab') {
-    for (const cfg of cfgs) add(`ci/gitlab/qeh-${cfg.name}.yml`, template(root, 'gitlab', 'qeh.yml.tpl'), view(cfg, pw, provider));
-    add('.gitlab-ci.yml', template(root, 'gitlab', 'root.yml.tpl'), { includes: cfgs.map((c) => ({ path: `ci/gitlab/qeh-${c.name}.yml` })) });
+    for (const cfg of cfgs) add(`ci/gitlab/qeh-${cfg.name}.yml`, template(root, 'gitlab', 'qeh.yml.tpl'), view(cfg, pw, provider, l));
+    add(atRepo('.gitlab-ci.yml'), template(root, 'gitlab', 'root.yml.tpl'), { includes: cfgs.map((c) => ({ path: `${l.prefix}ci/gitlab/qeh-${c.name}.yml` })) });
   } else {
-    for (const cfg of cfgs) add(`ci/jenkins/${cfg.name}.Jenkinsfile`, template(root, 'jenkins', 'Jenkinsfile.tpl'), view(cfg, pw, provider));
+    for (const cfg of cfgs) add(`ci/jenkins/${cfg.name}.Jenkinsfile`, template(root, 'jenkins', 'Jenkinsfile.tpl'), view(cfg, pw, provider, l));
     // The root Jenkinsfile serves the first app; point further multibranch jobs at ci/jenkins/<app>.Jenkinsfile.
-    add('Jenkinsfile', template(root, 'jenkins', 'Jenkinsfile.tpl'), view(cfgs[0]!, pw, provider));
+    add(atRepo('Jenkinsfile'), template(root, 'jenkins', 'Jenkinsfile.tpl'), view(cfgs[0]!, pw, provider, l));
   }
   return out;
 }
@@ -171,7 +200,7 @@ export async function ciValidate(root: string, providers: Provider[]): Promise<P
       const url = process.env.JENKINS_URL;
       if (url && process.env.JENKINS_USER && process.env.JENKINS_TOKEN) {
         const form = new FormData();
-        form.set('jenkinsfile', readFileSync(join(root, 'Jenkinsfile'), 'utf8'));
+        form.set('jenkinsfile', readFileSync(join(layout(root).gitRoot, 'Jenkinsfile'), 'utf8'));
         const res = await fetch(new URL('pipeline-model-converter/validate', url.endsWith('/') ? url : `${url}/`), { method: 'POST', body: form, headers: { authorization: `Basic ${Buffer.from(`${process.env.JENKINS_USER}:${process.env.JENKINS_TOKEN}`).toString('base64')}` } }).catch((e: Error) => e);
         const text = res instanceof Error ? res.message : await res.text();
         checks.push({ id: 'jenkins:linter', status: /successfully validated/i.test(text) ? 'ok' : 'fail', message: text.trim().split('\n')[0]!.slice(0, 200) });

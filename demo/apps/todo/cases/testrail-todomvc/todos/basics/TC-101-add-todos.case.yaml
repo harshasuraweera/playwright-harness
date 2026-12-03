@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: TC-101
+title: Add todos
+source:
+  kind: testrail
+  ref: C101
+  file: inputs/testrail-todomvc.csv
+section:
+  - Todos
+  - Basics
+scope: functional
+priority: high
+type: Functional
+tags: []
+preconditions:
+  - The todo app is open
+steps:
+  - action: Add the todo "Buy milk"
+    expected: The list shows "Buy milk"
+  - action: Add the todo "Walk the dog"
+    expected: The counter shows "2 items left"
+rules: []
+refs:
+  - TODO-1
+status: imported
+extra:
+  Automation Type: Automated
+  Created By: <masked>
+  Section: Basics
+  Template: Test Case (Steps)
+sourceHash: 3685efadf202c583

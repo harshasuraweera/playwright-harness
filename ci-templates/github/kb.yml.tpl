@@ -12,6 +12,10 @@ permissions:
   pull-requests: write
   issues: write
 
+defaults:
+  run:
+    working-directory: {{wd}}
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -22,6 +26,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+{{harnessBuildGithub}}
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE" && git config --global user.name "qeh-bot" && git config --global user.email "qeh-bot@users.noreply.github.com"
       - run: npm ci
       - name: Refresh and open a pull request
@@ -37,6 +42,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+{{harnessBuildGithub}}
       - run: npm ci
       - run: npm install --no-save @playwright/test@latest && npx playwright install --with-deps chromium
       - name: Verified patterns on the newest Playwright

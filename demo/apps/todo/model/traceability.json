@@ -1,0 +1,56 @@
+[
+  {
+    "case": "TC-101",
+    "status": "imported",
+    "rules": [],
+    "files": [
+      "apps/todo/tests/e2e/testrail-todomvc/todos/basics/TC-101-add-todos.spec.ts"
+    ],
+    "implemented": true
+  },
+  {
+    "case": "TC-102",
+    "status": "imported",
+    "rules": [],
+    "files": [
+      "apps/todo/tests/e2e/testrail-todomvc/todos/basics/TC-102-complete-a-todo.spec.ts"
+    ],
+    "implemented": true
+  },
+  {
+    "case": "TC-105",
+    "status": "imported",
+    "rules": [],
+    "files": [
+      "apps/todo/tests/e2e/testrail-todomvc/todos/editing/TC-105-rename-a-todo.spec.ts"
+    ],
+    "implemented": true
+  },
+  {
+    "case": "TC-106",
+    "status": "imported",
+    "rules": [],
+    "files": [
+      "apps/todo/tests/e2e/testrail-todomvc/todos/editing/TC-106-delete-a-todo.spec.ts"
+    ],
+    "implemented": true
+  },
+  {
+    "case": "TC-103",
+    "status": "imported",
+    "rules": [],
+    "files": [
+      "apps/todo/tests/e2e/testrail-todomvc/todos/filters/TC-103-filter-active-todos.spec.ts"
+    ],
+    "implemented": true
+  },
+  {
+    "case": "TC-104",
+    "status": "imported",
+    "rules": [],
+    "files": [
+      "apps/todo/tests/e2e/testrail-todomvc/todos/filters/TC-104-clear-completed-todos.spec.ts"
+    ],
+    "implemented": true
+  }
+]

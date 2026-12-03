@@ -1,0 +1,49 @@
+# qeh:generated ci provider=github app=todo hash=1ebf7283d5cbf47f
+# Weekly performance, accessibility and baseline security audit (FR-CI-04). Read-only against staging.
+name: qeh todo audit
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: qeh-todo-staging-audit
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: demo
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host
+    environment: staging
+    env:
+      CI: 'true'
+      HOME: /root
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the local harness (@qeh/core)
+        working-directory: .
+        run: npm ci && npm run build
+      - run: npm ci
+      - name: Audit
+        run: npx qeh audit --app todo
+      - name: Job summary
+        if: ${{ !cancelled() }}
+        run: cat apps/todo/results/staging/*/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: qeh-todo-audit
+          path: demo/apps/todo/results/staging/
+          retention-days: 14

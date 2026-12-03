@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: TC-105
+title: Rename a todo
+source:
+  kind: testrail
+  ref: C105
+  file: inputs/testrail-todomvc.csv
+section:
+  - Todos
+  - Editing
+scope: functional
+priority: medium
+type: Functional
+tags: []
+preconditions:
+  - The todo app is open
+steps:
+  - action: Add the todo "Buy mlik"
+  - action: Rename "Buy mlik" to "Buy milk"
+    expected: The list shows "Buy milk"
+rules: []
+refs:
+  - TODO-5
+status: imported
+extra:
+  Automation Type: Automated
+  Created By: <masked>
+  Section: Editing
+  Template: Test Case (Steps)
+sourceHash: 9c4454983e7ceb00

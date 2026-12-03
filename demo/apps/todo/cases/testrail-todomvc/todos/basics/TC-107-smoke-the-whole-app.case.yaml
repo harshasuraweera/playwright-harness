@@ -1,0 +1,37 @@
+schemaVersion: 1
+id: TC-107
+title: Smoke the whole app
+source:
+  kind: testrail
+  ref: C107
+  file: inputs/testrail-todomvc.csv
+section:
+  - Todos
+  - Basics
+scope: functional
+priority: high
+type: Functional
+tags: []
+preconditions:
+  - The todo app is open
+steps:
+  - action: Check everything
+    expected: Works as expected
+rules: []
+refs: []
+status: needs-clarification
+issues:
+  - code: vague-wording
+    severity: blocking
+    step: 1
+    message: 'expected result is vague: "Works as expected"'
+  - code: vague-wording
+    severity: blocking
+    step: 1
+    message: 'action is vague: "Check everything"'
+extra:
+  Automation Type: Manual
+  Created By: <masked>
+  Section: Basics
+  Template: Test Case (Steps)
+sourceHash: 1964cce99fc6ea4c

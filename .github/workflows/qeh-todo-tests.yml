@@ -1,0 +1,119 @@
+# qeh:generated ci provider=github app=todo hash=17028914aea37994
+# Regenerate with "npx qeh ci generate --provider github". Test logic lives in qeh, not here (FR-CI-01).
+name: qeh todo tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 2 * * *' # nightly: full suite on every browser
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: qeh profile (smoke, pr, regression, nightly)
+        default: regression
+        type: string
+
+# One run per environment at a time (FR-CI-10).
+concurrency:
+  group: qeh-todo-staging-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: demo
+
+jobs:
+  test:
+    name: test (shard ${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Browsers come from the official image matching the installed Playwright (FR-CI-03).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host
+    environment: staging
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1,2]
+    env:
+      CI: 'true'
+      HOME: /root
+      QEH_PROFILE: ${{ inputs.profile || (github.event_name == 'pull_request' && 'pr') || (github.event_name == 'schedule' && 'nightly') || 'regression' }}
+      # Secrets come from the repository or environment secret store; GitHub withholds them from fork pull requests.
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the local harness (@qeh/core)
+        working-directory: .
+        run: npm ci && npm run build
+      - run: npm ci
+      - run: npx qeh doctor
+      - name: Run tests
+        run: npx qeh run --app todo --profile "$QEH_PROFILE" --shard ${{ matrix.shard }}/2
+      - name: Upload blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: qeh-todo-blob-${{ matrix.shard }}
+          path: demo/apps/todo/results/staging/*/functional/blob/*.zip
+          retention-days: 14
+
+  report:
+    name: merge reports
+    if: ${{ !cancelled() }}
+    needs: test
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+    permissions:
+      contents: read
+      checks: write
+    env:
+      CI: 'true'
+      HOME: /root
+    steps:
+      - uses: actions/checkout@v4
+      # The container runs as root while the checkout belongs to the runner user; the test reporter needs git.
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Build the local harness (@qeh/core)
+        working-directory: .
+        run: npm ci && npm run build
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: qeh-todo-blob-*
+          path: demo/all-blobs
+          merge-multiple: true
+      # The merged verdict applies the policy in app.config.ts (FR-CI-08); this step fails the build.
+      - name: Merge shards
+        run: npx qeh results merge --app todo --from all-blobs
+      - name: Job summary
+        if: ${{ !cancelled() }}
+        run: cat apps/todo/results/staging/*/functional/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Triage failures
+        if: ${{ failure() }}
+        run: npx qeh triage --app todo && cat apps/todo/results/staging/*/triage.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Test report
+        if: ${{ !cancelled() }}
+        uses: dorny/test-reporter@v1
+        with:
+          name: qeh todo tests
+          path: demo/apps/todo/results/staging/*/functional/junit.xml
+          reporter: java-junit
+      - name: Upload HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: qeh-todo-report
+          path: |
+            demo/apps/todo/results/staging/*/functional/report
+            demo/apps/todo/results/staging/*/functional/junit.xml
+            demo/apps/todo/results/staging/*/functional/summary.*
+            demo/apps/todo/results/staging/*/triage.*
+          retention-days: 14

@@ -1,0 +1,21 @@
+# qeh import mapping: source column (or XML/JSON path) -> canonical field.
+# Review it, correct any field, then set "approved: true" to allow "qeh import --apply".
+# Unmapped columns are preserved under "extra" on every case: Automation Type, Created By, Section, Template
+approved: true
+format: csv
+sectionSeparator: " > "
+values: {}
+mask:
+  - Created By
+preset: testrail-csv
+sourceKind: testrail
+map:
+  id: ID
+  title: Title
+  section: Section Hierarchy
+  priority: Priority
+  type: Type
+  preconditions: Preconditions
+  steps: Steps (Step)
+  expected: Steps (Expected Result)
+  refs: References
