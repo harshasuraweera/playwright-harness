@@ -3,6 +3,14 @@
   "version": "1.0.0",
   "description": "AI QE Harness: drop-in Playwright quality engineering workspace driven by Claude",
   "license": "Apache-2.0",
+  "author": {
+    "name": "Harsha Suraweera",
+    "email": "hi@harshasuraweera.com"
+  },
+  "homepage": "https://github.com/harshasuraweera/pw-harness",
+  "bugs": {
+    "url": "https://github.com/harshasuraweera/pw-harness/issues"
+  },
   "type": "module",
   "bin": {
     "qeh": "dist/cli.js"
@@ -31,7 +39,9 @@
     "kb-content",
     "templates",
     "claude",
-    "ci-templates"
+    "ci-templates",
+    "LICENSE",
+    "README.md"
   ],
   "engines": {
     "node": ">=22.18.0"

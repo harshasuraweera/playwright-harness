@@ -124,6 +124,14 @@ Hosts outside an environment's allowlist are never touched (also enforced on age
 | `demo/` | A workspace on this harness, run by CI |
 | `test/` | Unit, golden-file and integration tests (`npm test`; set `QEH_IT_WORKSPACE` for the integration tests) |
 
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md) and report security issues privately as described in [SECURITY.md](SECURITY.md).
+
 ## Decisions
 
 The open decisions in section 17 of the specification follow its recommendations: npm CLI first with Claude Code agents and skills installed per workspace (D-1), TypeScript (D-2), playwright-bdd (D-3), one YAML file per canonical case (D-4), CI artifacts plus committed summaries (D-6), tiered models per agent (D-8), one workspace per team with per-repository installs supported (D-10).
+
+## License
+
+Licensed under the Apache License, Version 2.0. Copyright 2026 Harsha Suraweera. See [LICENSE](LICENSE).
