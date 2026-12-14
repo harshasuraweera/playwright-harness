@@ -1,7 +1,7 @@
-// qeh:generated case=TC-API-ADD-CART-ITEM-BAD-AUTH rules=none source=openapi:addCartItem#bad-auth hash=573b6783e80bd9ed
+// qeh:generated case=TC-API-ADD-CART-ITEM-BAD-AUTH rules=none source=openapi:addCartItem#bad-auth hash=9e76b93ed8c6abba
 // Rendered from apps/todo/cases/api/cart/TC-API-ADD-CART-ITEM-BAD-AUTH-post-cart-refuses-invalid-credentials.case.yaml. Edit the case or the OpenAPI description, not this file. Hand-edited tests must carry the manual-edit tag.
 import { expect, test } from '@playwright/test';
-import { ApiSession } from '@qeh/core/api';
+import { ApiSession } from '@harshasuraweera/playwright-harness/api';
 
 test.describe("cart", () => {
   test("TC-API-ADD-CART-ITEM-BAD-AUTH POST /cart refuses invalid credentials", { tag: ["@TC-API-ADD-CART-ITEM-BAD-AUTH","@priority-high","@api","@bad-auth"], annotation: [{"type":"case","description":"TC-API-ADD-CART-ITEM-BAD-AUTH"},{"type":"source","description":"openapi:addCartItem#bad-auth"}] }, async ({ playwright, baseURL }) => {

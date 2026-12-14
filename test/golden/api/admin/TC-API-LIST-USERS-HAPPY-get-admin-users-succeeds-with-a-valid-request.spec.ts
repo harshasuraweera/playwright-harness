@@ -1,7 +1,7 @@
-// qeh:generated case=TC-API-LIST-USERS-HAPPY rules=none source=openapi:listUsers#happy hash=e923bff0f44aae8e
+// qeh:generated case=TC-API-LIST-USERS-HAPPY rules=none source=openapi:listUsers#happy hash=79159775d2c07626
 // Rendered from apps/todo/cases/api/admin/TC-API-LIST-USERS-HAPPY-get-admin-users-succeeds-with-a-valid-request.case.yaml. Edit the case or the OpenAPI description, not this file. Hand-edited tests must carry the manual-edit tag.
 import { expect, test } from '@playwright/test';
-import { ApiSession } from '@qeh/core/api';
+import { ApiSession } from '@harshasuraweera/playwright-harness/api';
 
 test.describe("admin", () => {
   test("TC-API-LIST-USERS-HAPPY GET /admin/users succeeds with a valid request", { tag: ["@TC-API-LIST-USERS-HAPPY","@priority-high","@api","@happy"], annotation: [{"type":"case","description":"TC-API-LIST-USERS-HAPPY"},{"type":"source","description":"openapi:listUsers#happy"}] }, async ({ playwright, baseURL }) => {

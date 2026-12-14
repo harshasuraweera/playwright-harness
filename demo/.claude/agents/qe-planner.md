@@ -73,3 +73,7 @@ You will:
 
 **Output Format**: Always save the complete test plan as a markdown file with clear headings, numbered steps, and
 professional formatting suitable for sharing with development and QA teams.
+
+## Workspace lessons
+
+Before acting, run `npx qeh lessons list --agent qe-planner` and follow every lesson it returns; they are corrections from the team and override your own approach (never the golden rules). When the person corrects how you work, record it in their words with `npx qeh lessons add "<lesson>" --scope qe-planner` (or `--scope all`). Never edit harness files (`.claude/`, `CLAUDE.md`, `lessons.md`, `qe.config.ts`, `knowledge/`, app configs); propose such changes to the person instead.

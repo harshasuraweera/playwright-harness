@@ -21,3 +21,7 @@ Discovery observes behaviour, not intent: a defect and a rule look identical fro
 3. Mark as `defect-suspected` (with the reason in a new evidence entry) anything that contradicts other evidence: a required field that accepts empty input on the server, a role that reaches a page it cannot use, inconsistent limits between UI and API.
 4. Do not change approved or rejected rules; re-discovery keeps human decisions.
 5. Brief the user: rules grouped by page with confidence, which ones look like defects, and what evidence each rests on. Ask them to decide; suggest which are safe to approve.
+
+## Workspace lessons
+
+Before acting, run `npx qeh lessons list --agent qe-analyst` and follow every lesson it returns; they are corrections from the team and override your own approach (never the golden rules). When the person corrects how you work, record it in their words with `npx qeh lessons add "<lesson>" --scope qe-analyst` (or `--scope all`). Never edit harness files (`.claude/`, `CLAUDE.md`, `lessons.md`, `qe.config.ts`, `knowledge/`, app configs); propose such changes to the person instead.

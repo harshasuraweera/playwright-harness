@@ -1,7 +1,7 @@
-// qeh:generated case=TC-API-GET-ME-BAD-AUTH rules=none source=openapi:getMe#bad-auth hash=683e4a075e2a560b
+// qeh:generated case=TC-API-GET-ME-BAD-AUTH rules=none source=openapi:getMe#bad-auth hash=feb8cfca89c6ea47
 // Rendered from apps/todo/cases/api/account/TC-API-GET-ME-BAD-AUTH-get-me-refuses-invalid-credentials.case.yaml. Edit the case or the OpenAPI description, not this file. Hand-edited tests must carry the manual-edit tag.
 import { expect, test } from '@playwright/test';
-import { ApiSession } from '@qeh/core/api';
+import { ApiSession } from '@harshasuraweera/playwright-harness/api';
 
 test.describe("account", () => {
   test("TC-API-GET-ME-BAD-AUTH GET /me refuses invalid credentials", { tag: ["@TC-API-GET-ME-BAD-AUTH","@priority-high","@api","@bad-auth"], annotation: [{"type":"case","description":"TC-API-GET-ME-BAD-AUTH"},{"type":"source","description":"openapi:getMe#bad-auth"}] }, async ({ playwright, baseURL }) => {

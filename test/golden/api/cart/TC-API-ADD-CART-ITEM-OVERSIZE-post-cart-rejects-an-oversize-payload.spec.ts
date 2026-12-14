@@ -1,7 +1,7 @@
-// qeh:generated case=TC-API-ADD-CART-ITEM-OVERSIZE rules=none source=openapi:addCartItem#oversize hash=af9619e92db078c9
+// qeh:generated case=TC-API-ADD-CART-ITEM-OVERSIZE rules=none source=openapi:addCartItem#oversize hash=c0486dfa76f8b2f8
 // Rendered from apps/todo/cases/api/cart/TC-API-ADD-CART-ITEM-OVERSIZE-post-cart-rejects-an-oversize-payload.case.yaml. Edit the case or the OpenAPI description, not this file. Hand-edited tests must carry the manual-edit tag.
 import { expect, test } from '@playwright/test';
-import { ApiSession } from '@qeh/core/api';
+import { ApiSession } from '@harshasuraweera/playwright-harness/api';
 
 test.describe("cart", () => {
   test("TC-API-ADD-CART-ITEM-OVERSIZE POST /cart rejects an oversize payload", { tag: ["@TC-API-ADD-CART-ITEM-OVERSIZE","@priority-medium","@api","@oversize"], annotation: [{"type":"case","description":"TC-API-ADD-CART-ITEM-OVERSIZE"},{"type":"source","description":"openapi:addCartItem#oversize"}] }, async ({ playwright, baseURL }) => {

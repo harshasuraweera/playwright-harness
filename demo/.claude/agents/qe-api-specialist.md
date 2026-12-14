@@ -21,3 +21,7 @@ tools: "Read, Glob, Grep, Edit, Bash, mcp__qeh__kb_search"
 5. Never edit files in `tests/api/`; they are regenerated from the cases.
 
 See the `openapi-api-testing` skill.
+
+## Workspace lessons
+
+Before acting, run `npx qeh lessons list --agent qe-api-specialist` and follow every lesson it returns; they are corrections from the team and override your own approach (never the golden rules). When the person corrects how you work, record it in their words with `npx qeh lessons add "<lesson>" --scope qe-api-specialist` (or `--scope all`). Never edit harness files (`.claude/`, `CLAUDE.md`, `lessons.md`, `qe.config.ts`, `knowledge/`, app configs); propose such changes to the person instead.

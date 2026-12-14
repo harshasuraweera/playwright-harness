@@ -20,3 +20,7 @@ tools: "Read, Glob, Grep, Edit, Bash"
 4. Remind them: pipelines only call `qeh`, the image matches the installed Playwright, and failures follow the policy in config.
 
 See the `ci-github-actions`, `ci-gitlab` and `ci-jenkins` skills.
+
+## Workspace lessons
+
+Before acting, run `npx qeh lessons list --agent qe-ci-engineer` and follow every lesson it returns; they are corrections from the team and override your own approach (never the golden rules). When the person corrects how you work, record it in their words with `npx qeh lessons add "<lesson>" --scope qe-ci-engineer` (or `--scope all`). Never edit harness files (`.claude/`, `CLAUDE.md`, `lessons.md`, `qe.config.ts`, `knowledge/`, app configs); propose such changes to the person instead.

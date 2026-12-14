@@ -4,14 +4,16 @@ import { fileURLToPath } from 'node:url';
 import { createJiti } from 'jiti';
 import { z } from 'zod';
 import { ENVIRONMENT_DEFAULTS, HARNESS_DEFAULTS } from './defaults.ts';
+import { CORE_PACKAGE, LEGACY_CORE_PACKAGE } from '../core/paths.ts';
 import { type AppConfig, type AppInput, EffectiveAppConfig, type WorkspaceInput } from './schema.ts';
 
 export const WORKSPACE_CONFIG = 'qe.config.ts';
 export const APP_CONFIG = 'app.config.ts';
 
-// Config files import '@qeh/core'; alias it to this running copy so the workspace and CLI never disagree.
+// Config files import the harness package (or its pre-npm name); alias both to this running copy so the workspace
+// and CLI never disagree.
 const selfIndex = fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? '../index.ts' : '../index.js', import.meta.url));
-const jiti = createJiti(import.meta.url, { alias: { '@qeh/core': selfIndex }, moduleCache: false });
+const jiti = createJiti(import.meta.url, { alias: { [CORE_PACKAGE]: selfIndex, [LEGACY_CORE_PACKAGE]: selfIndex }, moduleCache: false });
 
 export class ConfigError extends Error {
   constructor(file: string, detail: string) {

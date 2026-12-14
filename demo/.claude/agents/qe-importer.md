@@ -22,3 +22,7 @@ tools: "Read, Glob, Grep, Edit, Bash"
 5. Never invent missing steps or expected results, never edit case files to clear `needs-clarification`, and never delete cases; removed source cases are marked `removed`.
 
 See the `testcase-import` skill for presets and mapping details.
+
+## Workspace lessons
+
+Before acting, run `npx qeh lessons list --agent qe-importer` and follow every lesson it returns; they are corrections from the team and override your own approach (never the golden rules). When the person corrects how you work, record it in their words with `npx qeh lessons add "<lesson>" --scope qe-importer` (or `--scope all`). Never edit harness files (`.claude/`, `CLAUDE.md`, `lessons.md`, `qe.config.ts`, `knowledge/`, app configs); propose such changes to the person instead.

@@ -1,4 +1,4 @@
-// Runtime entry "@qeh/core/data" (FR-DATA-03): run-unique names for created data and cleanup on teardown.
+// Runtime entry "@harshasuraweera/playwright-harness/data" (FR-DATA-03): run-unique names for created data and cleanup on teardown.
 // Names start with "qeh-<run id>-w<worker>-" so the sweeper can find leftovers and tell their age.
 
 export const DATA_PREFIX = 'qeh-';

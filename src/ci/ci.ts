@@ -8,6 +8,7 @@ import { HARNESS_ROOT } from '../commands/init.ts';
 import { listApps, loadAppConfig } from '../config/load.ts';
 import type { AppConfig } from '../config/schema.ts';
 import { writeIfChanged } from '../core/fsutil.ts';
+import { CORE_PACKAGE, LEGACY_CORE_PACKAGE } from '../core/paths.ts';
 import { type Check, type PrimitiveResult, worst } from '../core/result.ts';
 import { collectSecretRefs } from '../core/secrets.ts';
 import { isPristine, withHash } from '../render/render.ts';
@@ -36,7 +37,7 @@ function secretNames(cfg: AppConfig): string[] {
 }
 
 // A workspace may live in a subfolder of its Git repository; pipelines then run from that folder, and a
-// local @qeh/core (file: dependency inside the repository) is built first.
+// local harness (file: dependency inside the repository) is built first.
 export interface Layout { gitRoot: string; wd: string; prefix: string; harnessDir?: string; error?: string }
 
 export function layout(root: string): Layout {
@@ -45,10 +46,11 @@ export function layout(root: string): Layout {
   const gitRoot = realpathSync.native(top.status === 0 ? resolve(top.stdout.trim()) : root);
   const rel = relative(gitRoot, realpathSync.native(root)).replace(/\\/g, '/');
   const out: Layout = { gitRoot, wd: rel || '.', prefix: rel ? `${rel}/` : '' };
-  const spec: string | undefined = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies?.['@qeh/core'];
+  const deps = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies ?? {};
+  const spec: string | undefined = deps[CORE_PACKAGE] ?? deps[LEGACY_CORE_PACKAGE];
   if (spec?.startsWith('file:')) {
     const dir = relative(gitRoot, resolve(root, spec.slice(5))).replace(/\\/g, '/');
-    if (dir.startsWith('..')) out.error = `@qeh/core is a local path outside the repository (${spec}); CI cannot install it`;
+    if (dir.startsWith('..')) out.error = `${CORE_PACKAGE} is a local path outside the repository (${spec}); CI cannot install it`;
     else out.harnessDir = dir || '.';
   }
   return out;
@@ -63,7 +65,7 @@ function view(cfg: AppConfig, pw: string, provider: Provider, l: Layout) {
     k6Version: cfg.scopes.load.enabled ? /:(\d+\.\d+\.\d+)$/.exec(cfg.scopes.load.image)?.[1] ?? '' : '',
     wd: l.wd,
     prefix: l.prefix,
-    harnessBuildGithub: h ? `      - name: Build the local harness (@qeh/core)\n        working-directory: ${h}\n        run: npm ci && npm run build` : '',
+    harnessBuildGithub: h ? `      - name: Build the local harness\n        working-directory: ${h}\n        run: npm ci && npm run build` : '',
     harnessBuildGitlab: h ? `    - (cd "$CI_PROJECT_DIR/${h}" && npm ci && npm run build)` : '',
     harnessBuildJenkins: h ? `        sh 'cd ${h} && npm ci && npm run build'` : '',
     cd: l.prefix ? `cd ${l.wd} && ` : '',
@@ -90,7 +92,7 @@ export async function ciFiles(root: string, provider: Provider): Promise<CiFile[
   if (!pw) throw new Error('@playwright/test is not installed; the CI image tag must match it');
   const apps = listApps(root);
   if (!apps.length) throw new Error('no applications under apps/');
-  // An unreachable local @qeh/core is reported by "ci validate"; generation still succeeds.
+  // An unreachable local harness is reported by "ci validate"; generation still succeeds.
   const l = layout(root);
   const out: CiFile[] = [];
   // Provider entry points (.github, .gitlab-ci.yml, Jenkinsfile) sit at the repository root.
@@ -154,7 +156,7 @@ export async function ciValidate(root: string, providers: Provider[]): Promise<P
   const checks: Check[] = [];
   const pw = installedPlaywright(root);
   const l = layout(root);
-  if (l.error) checks.push({ id: 'ci:harness', status: 'fail', message: l.error, hint: 'commit the harness into the repository, depend on a published @qeh/core, or use a git dependency' });
+  if (l.error) checks.push({ id: 'ci:harness', status: 'fail', message: l.error, hint: 'commit the harness into the repository, depend on the published ' + CORE_PACKAGE + ', or use a git dependency' });
   for (const p of providers) {
     const expected = await ciFiles(root, p);
     for (const f of expected) {

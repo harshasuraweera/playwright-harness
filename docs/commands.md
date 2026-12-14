@@ -2,7 +2,7 @@
 
 This reference describes every `qeh` command as it is implemented in `src/cli.ts` and the modules it calls. For the end-to-end walkthrough and the configuration keys, see the [user guide](user-guide.md).
 
-Headings below name commands as `qeh <command>`. Inside a workspace the harness is a local dependency, so type `npx qeh <command>`; a bare `qeh` works only after `npm link` in the harness clone (PowerShell otherwise reports "The term 'qeh' is not recognized").
+Headings below name commands as `qeh <command>`. Inside a workspace the harness is a local dependency, so type `npx qeh <command>`; a bare `qeh` works only after a global install (`npm install -g @harshasuraweera/playwright-harness`) or `npm link` in a harness clone (PowerShell otherwise reports "The term 'qeh' is not recognized"). Outside a workspace, run `init` with `npx --yes --package @harshasuraweera/playwright-harness qeh init`.
 
 Run commands from inside a workspace, that is, any folder at or below one that contains `qe.config.ts`. Every command except `init` looks for that file first and fails with `not inside a QE workspace (no qe.config.ts found); run "qeh init" first` when it cannot find one. Commands that take `--app` need a folder `apps/<app>/` with an `app.config.ts`; otherwise they fail with `App "<name>" not found`.
 
@@ -55,7 +55,7 @@ Prerequisites: Node.js 22 or later, npm and Git on the path, network access to t
 | `[dir]` | `.` | Folder to scaffold |
 | `--app <name>` | `app` | First application name (lower-case letters, digits, dashes) |
 | `--url <url>` | built-in demo URL | Base URL of the application under test |
-| `--core <spec>` | the clone, else `~/.qeh/qeh-core-<version>.tgz`, else the version | npm spec for the workspace's `@qeh/core` dependency |
+| `--core <spec>` | a source checkout by path, else `~/.qeh/harshasuraweera-playwright-harness-<version>.tgz`, else the published version | npm spec for the workspace's `@harshasuraweera/playwright-harness` dependency |
 | `--env <name>` | `staging` | Environment name |
 | `--env-class <class>` | `non-prod` | `local`, `non-prod` or `production` |
 | `--style <style>` | `playwright` | `playwright`, `gherkin` or `both` |
@@ -134,7 +134,7 @@ npx qeh doctor
 
 ### qeh upgrade
 
-What it does: Moves the workspace to the installed harness version. It applies migrations (for example moving Playwright agent files out of `.claude/agents/`), creates missing application folders, replaces scaffold files you have not edited (compared with the checksums in `qeh.lock.json`), updates settings, and writes a new lock.
+What it does: Moves the workspace to the installed harness version. It applies migrations (for example moving Playwright agent files out of `.claude/agents/`, or moving a workspace from the pre-npm package name `@qeh/core` to `@harshasuraweera/playwright-harness`: the dependency, config and step imports, hook and MCP paths and `CLAUDE.md`, with generated files kept pristine), creates missing application folders, replaces scaffold files you have not edited (compared with the checksums in `qeh.lock.json`), updates settings, and writes a new lock.
 
 When to use it: After you update the harness package, or when `doctor` reports a harness version mismatch.
 

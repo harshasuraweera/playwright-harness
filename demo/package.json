@@ -11,12 +11,12 @@
     "test": "qeh run"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
-    "@qeh/core": "file:..",
-    "playwright-bdd": "9.2.1",
-    "lighthouse": "13.6.0",
     "@axe-core/playwright": "4.14.1",
+    "@harshasuraweera/playwright-harness": "file:..",
+    "@playwright/test": "1.65.2",
     "@types/node": "24.19.4",
+    "lighthouse": "13.6.0",
+    "playwright-bdd": "9.2.1",
     "typescript": "6.0.3"
   }
 }

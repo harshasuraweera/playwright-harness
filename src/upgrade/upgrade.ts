@@ -1,10 +1,11 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { buildAgents } from '../agents/build.ts';
-import { APP_DIRS, HARNESS_ROOT } from '../core/paths.ts';
+import { APP_DIRS, CORE_PACKAGE, defaultCoreSpec, HARNESS_ROOT, LEGACY_CORE_PACKAGE } from '../core/paths.ts';
 import { listApps } from '../config/load.ts';
 import { json, readJson, sha256, writeIfChanged } from '../core/fsutil.ts';
 import type { Check, PrimitiveResult } from '../core/result.ts';
+import { isPristine, rehash } from '../render/render.ts';
 
 // "qeh upgrade" (NFR-MNT-01, FR-CFG-07): moves a workspace to the installed harness version. Harness-owned files
 // nobody edited are replaced; edited ones get a proposal in .qeh/upgrade/; settings are merged, never pruned.
@@ -42,6 +43,50 @@ const DEV_DEPS: Record<string, string> = { 'playwright-bdd': '9.2.1', lighthouse
 
 type Json = Record<string, any>;
 
+// Folders the package rename never touches: dependencies, run output, sessions and files the harness regenerates.
+const RENAME_SKIP = new Set(['node_modules', '.git', 'results', 'test-results', 'playwright-report', '.features-gen', 'auth', 'knowledge', 'reports', '.qeh']);
+const REBUILT = new Set(['.claude/agents', '.claude/skills', '.claude/commands']);
+const RENAME_EXT = /\.(ts|mts|cts|js|mjs|cjs|json|md|feature|tpl|ya?ml)$/;
+
+function filesNaming(root: string, needle: string, dir = root, out: string[] = []): string[] {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) { if (!RENAME_SKIP.has(e.name) && !REBUILT.has(relative(root, p).replace(/\\/g, '/'))) filesNaming(root, needle, p, out); continue; }
+    if (!RENAME_EXT.test(e.name) || e.name === LOCK || e.name === 'package.json' || e.name.endsWith('-lock.json')) continue;
+    if (readFileSync(p, 'utf8').includes(needle)) out.push(p);
+  }
+  return out;
+}
+
+// The harness was "@qeh/core" before it was published to npm. Moves the dependency to the new name and rewrites
+// imports, hook and MCP paths and docs; generated files keep a valid hash so they still count as untouched.
+function renameCorePackage(root: string, dryRun: boolean, did: (id: string, message: string) => void, checks: Check[]): void {
+  if (LEGACY_CORE_PACKAGE === CORE_PACKAGE) return;
+  const pkgFile = join(root, 'package.json');
+  const pkg = JSON.parse(readFileSync(pkgFile, 'utf8'));
+  const field = (['devDependencies', 'dependencies'] as const).find((f) => pkg[f]?.[LEGACY_CORE_PACKAGE] !== undefined);
+  if (field) {
+    const legacy: string = pkg[field][LEGACY_CORE_PACKAGE];
+    // A path to a source checkout follows the checkout; an old tarball or registry version moves to this harness.
+    const spec = pkg.devDependencies?.[CORE_PACKAGE] ?? pkg.dependencies?.[CORE_PACKAGE] ?? (/^file:/.test(legacy) && !/\.tgz$/.test(legacy) ? legacy : defaultCoreSpec(root));
+    if (!dryRun) {
+      delete pkg[field][LEGACY_CORE_PACKAGE];
+      pkg[field] = Object.fromEntries(Object.entries({ ...pkg[field], [CORE_PACKAGE]: spec }).sort(([a], [b]) => a.localeCompare(b)));
+      writeFileSync(pkgFile, json(pkg));
+    }
+    checks.push({ id: 'package-rename', status: 'warn', message: `${dryRun ? 'would replace' : 'replaced'} ${LEGACY_CORE_PACKAGE} with ${CORE_PACKAGE}@${spec} in package.json; run "npm install"` });
+  }
+  const files = filesNaming(root, LEGACY_CORE_PACKAGE);
+  for (const f of files) {
+    if (dryRun) continue;
+    const raw = readFileSync(f, 'utf8');
+    const next = raw.split(LEGACY_CORE_PACKAGE).join(CORE_PACKAGE);
+    // The body hash is over LF content (see isPristine), so a CRLF checkout is normalised before re-stamping.
+    writeFileSync(f, isPristine(raw) ? rehash(next.replace(/\r\n/g, '\n')) : next);
+  }
+  if (files.length) did('package-rename', `point ${files.length} file(s) at ${CORE_PACKAGE}: ${files.map((f) => relative(root, f).replace(/\\/g, '/')).join(', ')}`);
+}
+
 function mergeSettings(current: Json, wanted: Json): { merged: Json; added: string[] } {
   const added: string[] = [];
   const merged = structuredClone(current);
@@ -51,9 +96,11 @@ function mergeSettings(current: Json, wanted: Json): { merged: Json; added: stri
   }
   for (const [event, groups] of Object.entries<Json[]>(wanted.hooks ?? {})) {
     const existing: Json[] = (merged.hooks ??= {})[event] ??= [];
+    // Hook commands that still name the pre-npm package count as present (a dry run has not renamed them yet).
+    const same = (a: string, b: string) => a.split(LEGACY_CORE_PACKAGE).join(CORE_PACKAGE) === b;
     for (const g of groups) {
       const cmd = g.hooks?.[0]?.command;
-      if (!existing.some((e) => e.hooks?.some((h: Json) => h.command === cmd))) { existing.push(g); added.push(`hook ${event}: ${cmd}`); }
+      if (!existing.some((e) => e.hooks?.some((h: Json) => typeof h.command === 'string' && same(h.command, cmd)))) { existing.push(g); added.push(`hook ${event}: ${cmd}`); }
     }
   }
   return { merged, added };
@@ -66,6 +113,8 @@ export async function upgrade(root: string, dryRun: boolean): Promise<PrimitiveR
   const to = harnessVersion();
   const did = (id: string, message: string) => checks.push({ id, status: 'ok', message: `${dryRun ? 'would ' : ''}${message}` });
 
+  // 0. The harness package was renamed for npm; everything below expects the new name.
+  renameCorePackage(root, dryRun, did, checks);
   // 1. Playwright's agents moved from .claude/agents to knowledge/agents/playwright (composed qe-* agents use them).
   const agentsDir = join(root, '.claude', 'agents');
   for (const f of existsSync(agentsDir) ? readdirSync(agentsDir).filter((x) => /^playwright-test-.+\.md$/.test(x)) : []) {

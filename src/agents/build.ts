@@ -104,7 +104,8 @@ export async function buildAgents(root: string): Promise<PrimitiveResult<BuildDa
     const dest = join(root, rel);
     const hash = sha256(content);
     if (existsSync(dest)) {
-      const current = readFileSync(dest, 'utf8');
+      // Git on Windows may check files out with CRLF; content and hashes compare as LF.
+      const current = readFileSync(dest, 'utf8').replace(/\r\n/g, '\n');
       if (current === content) { data.unchanged++; next[rel] = hash; continue; }
       if (lock[rel] !== sha256(current)) {
         writeIfChanged(join(root, 'knowledge', 'agents', 'harness', rel.replace(/^\.claude\//, '')), content);

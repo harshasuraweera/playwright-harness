@@ -3,7 +3,8 @@
     "allow": [
       "Bash(npx qeh *)",
       "Bash(npx playwright test*)",
-      "Bash(npx playwright show-report*)"
+      "Bash(npx playwright show-report*)",
+      "Bash(npx qeh lessons *)"
     ],
     "deny": [
       "Read(./.env)",
@@ -12,7 +13,27 @@
       "Edit(./.env)",
       "Edit(./apps/*/auth/**)",
       "Bash(cat .env*)",
-      "Bash(git push --force*)"
+      "Bash(git push --force*)",
+      "Edit(./.claude/agents/**)",
+      "Write(./.claude/agents/**)",
+      "Edit(./.claude/skills/**)",
+      "Write(./.claude/skills/**)",
+      "Edit(./.claude/commands/**)",
+      "Write(./.claude/commands/**)",
+      "Edit(./.claude/agent-overlays/**)",
+      "Write(./.claude/agent-overlays/**)",
+      "Edit(./.claude/settings.json)",
+      "Write(./.claude/settings.json)",
+      "Edit(./.claude/qeh.lock.json)",
+      "Write(./.claude/qeh.lock.json)",
+      "Edit(./CLAUDE.md)",
+      "Write(./CLAUDE.md)",
+      "Edit(./lessons.md)",
+      "Write(./lessons.md)",
+      "Edit(./qe.config.ts)",
+      "Write(./qe.config.ts)",
+      "Edit(./knowledge/**)",
+      "Write(./knowledge/**)"
     ]
   },
   "hooks": {
@@ -22,7 +43,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node node_modules/@qeh/core/dist/cli.js hook pre-navigate"
+            "command": "node node_modules/@harshasuraweera/playwright-harness/dist/cli.js hook pre-navigate"
           }
         ]
       },
@@ -31,7 +52,16 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node node_modules/@qeh/core/dist/cli.js hook pre-bash"
+            "command": "node node_modules/@harshasuraweera/playwright-harness/dist/cli.js hook pre-bash"
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node node_modules/@harshasuraweera/playwright-harness/dist/cli.js hook pre-edit"
           }
         ]
       }
@@ -42,7 +72,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node node_modules/@qeh/core/dist/cli.js hook post-edit"
+            "command": "node node_modules/@harshasuraweera/playwright-harness/dist/cli.js hook post-edit"
           }
         ]
       },
@@ -51,7 +81,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node node_modules/@qeh/core/dist/cli.js hook log"
+            "command": "node node_modules/@harshasuraweera/playwright-harness/dist/cli.js hook log"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node node_modules/@harshasuraweera/playwright-harness/dist/cli.js hook lessons"
           }
         ]
       }

@@ -1,4 +1,4 @@
-# AI QE Harness (`@qeh/core`) 1.0
+# AI QE Harness (`@harshasuraweera/playwright-harness`) 1.0
 
 A drop-in workspace that lets Claude act as a full-stack quality engineer on top of deterministic Playwright tests. Install it into an empty folder, point it at an application, and it imports or discovers what to test, generates tests in Playwright or Gherkin style, runs functional, API, performance, load, accessibility, compatibility, visual and security scopes, heals and triages failures, and publishes results through CI. No LLM sits in the test execution path; people approve every point where AI inference can be wrong.
 
@@ -6,7 +6,20 @@ The [user guide](docs/user-guide.md) walks through the whole workflow end to end
 
 ## Quick start
 
-The harness is installed from a local clone; it is not published to the npm registry. Build it once, then create workspaces from any empty folder.
+Requires Node.js 22.18 or later and Git. Create a workspace in an empty folder:
+
+```sh
+mkdir my-qe && cd my-qe
+npx --yes --package @harshasuraweera/playwright-harness qeh init --app shop --url https://staging.shop.example/
+npx qeh doctor                   # tools, config, layout, secrets, knowledge base
+npx qeh run --app shop --profile smoke
+```
+
+The workspace depends on `@harshasuraweera/playwright-harness` at the version that created it, so `npx qeh` always runs that version. To update, run `npm install -D @harshasuraweera/playwright-harness@latest` and then `npx qeh upgrade`. A workspace created before the harness was published (it depends on `@qeh/core`) moves over with `npx --yes --package @harshasuraweera/playwright-harness@latest qeh upgrade` followed by `npm install`.
+
+### From source
+
+To work on the harness or try unreleased changes, build it from a clone:
 
 ```sh
 git clone https://github.com/harshasuraweera/playwright-harness.git && cd playwright-harness
@@ -24,20 +37,12 @@ qeh init --app shop --url https://staging.shop.example/
 Option B, a packed tarball (a fixed snapshot, nothing global; also works on machines without the clone):
 
 ```sh
-npm run pack:local               # writes ~/.qeh/qeh-core-<version>.tgz
+npm run pack:local               # writes ~/.qeh/harshasuraweera-playwright-harness-<version>.tgz
 mkdir my-qe && cd my-qe
-npx --yes --package ~/.qeh/qeh-core-1.0.0.tgz qeh init --app shop --url https://staging.shop.example/
+npx --yes --package ~/.qeh/harshasuraweera-playwright-harness-1.0.0.tgz qeh init --app shop --url https://staging.shop.example/
 ```
 
-With option A the workspace depends on the clone (`file:` path); with option B it depends on the tarball in `~/.qeh/` (set `QEH_HOME` to use another folder), so keep that file in place. `--core <spec>` overrides either. Then:
-
-```sh
-npx qeh doctor                   # tools, config, layout, secrets, knowledge base
-npx qeh run --app shop --profile smoke
-```
-
-To update a workspace after pulling a newer harness: re-run `npm run pack:local` (option B only), then `npm install` and `npx qeh upgrade` in the workspace.
-
+With option A the workspace depends on the clone (`file:` path); with option B it depends on the tarball in `~/.qeh/` (set `QEH_HOME` to use another folder), so keep that file in place. `--core <spec>` overrides any of these. To update such a workspace after pulling a newer harness: re-run `npm run pack:local` (option B only), then `npm install` and `npx qeh upgrade` in the workspace.
 Then open the workspace in Claude Code and ask in plain language, for example "learn how the shop works as a customer" or "run the smoke tests". Claude picks and runs the harness commands; the tests it produces are plain Playwright and run in CI without AI. See [docs/claude-guide.md](docs/claude-guide.md).
 
 `qeh init` pins the current Playwright, installs Chromium, writes the workspace layout, builds the version-matched knowledge base and installs the agents, skills and slash commands for Claude Code. Open the workspace in Claude Code and use `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-generate`, `/qe-run`, `/qe-audit`, `/qe-triage` or `/qe-heal`; `/qe-learn` records a correction so every session and agent reuses it.
@@ -117,7 +122,7 @@ Hosts outside an environment's allowlist are never touched (also enforced on age
 | Path | Contents |
 | --- | --- |
 | `src/` | The `qeh` CLI and primitives: config, import, discovery, rendering, gates, scopes, triage, heal, CI, sync, knowledge base, MCP server |
-| `src/steps.ts`, `src/api-runtime.ts`, `src/data-runtime.ts` | Runtime entries `@qeh/core/steps`, `@qeh/core/api`, `@qeh/core/data` used by generated tests |
+| `src/steps.ts`, `src/api-runtime.ts`, `src/data-runtime.ts` | Runtime entries `@harshasuraweera/playwright-harness/steps`, `@harshasuraweera/playwright-harness/api`, `@harshasuraweera/playwright-harness/data` used by generated tests |
 | `scaffold/`, `templates/`, `ci-templates/` | Workspace scaffold, renderer templates and CI templates (overridable from a workspace's `templates/` and `ci/`) |
 | `claude/` | Agents, skills and slash commands installed into a workspace's `.claude/` |
 | `kb-content/` | Cheat sheet and verified Playwright patterns for the knowledge base |

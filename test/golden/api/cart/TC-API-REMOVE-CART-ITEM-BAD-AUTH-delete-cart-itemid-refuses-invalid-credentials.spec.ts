@@ -1,7 +1,7 @@
-// qeh:generated case=TC-API-REMOVE-CART-ITEM-BAD-AUTH rules=none source=openapi:removeCartItem#bad-auth hash=d26207d2b0240bee
+// qeh:generated case=TC-API-REMOVE-CART-ITEM-BAD-AUTH rules=none source=openapi:removeCartItem#bad-auth hash=6ede35ff579202d6
 // Rendered from apps/todo/cases/api/cart/TC-API-REMOVE-CART-ITEM-BAD-AUTH-delete-cart-itemid-refuses-invalid-credentials.case.yaml. Edit the case or the OpenAPI description, not this file. Hand-edited tests must carry the manual-edit tag.
 import { expect, test } from '@playwright/test';
-import { ApiSession } from '@qeh/core/api';
+import { ApiSession } from '@harshasuraweera/playwright-harness/api';
 
 test.describe("cart", () => {
   test("TC-API-REMOVE-CART-ITEM-BAD-AUTH DELETE /cart/{itemId} refuses invalid credentials", { tag: ["@TC-API-REMOVE-CART-ITEM-BAD-AUTH","@priority-high","@api","@bad-auth"], annotation: [{"type":"case","description":"TC-API-REMOVE-CART-ITEM-BAD-AUTH"},{"type":"source","description":"openapi:removeCartItem#bad-auth"}] }, async ({ playwright, baseURL }) => {

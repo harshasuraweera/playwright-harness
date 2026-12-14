@@ -1,7 +1,7 @@
-// qeh:generated case=TC-API-GET-PRODUCT-HAPPY rules=none source=openapi:getProduct#happy hash=5d8baf35d9bd6940
+// qeh:generated case=TC-API-GET-PRODUCT-HAPPY rules=none source=openapi:getProduct#happy hash=8c3337371e6ad544
 // Rendered from apps/todo/cases/api/products/TC-API-GET-PRODUCT-HAPPY-get-products-productid-succeeds-with-a-valid-request.case.yaml. Edit the case or the OpenAPI description, not this file. Hand-edited tests must carry the manual-edit tag.
 import { expect, test } from '@playwright/test';
-import { ApiSession } from '@qeh/core/api';
+import { ApiSession } from '@harshasuraweera/playwright-harness/api';
 
 test.describe("products", () => {
   test("TC-API-GET-PRODUCT-HAPPY GET /products/{productId} succeeds with a valid request", { tag: ["@TC-API-GET-PRODUCT-HAPPY","@priority-high","@api","@happy"], annotation: [{"type":"case","description":"TC-API-GET-PRODUCT-HAPPY"},{"type":"source","description":"openapi:getProduct#happy"}] }, async ({ playwright, baseURL }) => {

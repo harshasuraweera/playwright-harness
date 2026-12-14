@@ -5,11 +5,13 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { computeImpact, globToRegExp } from '../src/commands/impact.ts';
 import { loadAppConfig } from '../src/config/load.ts';
+import { CORE_PACKAGE, LEGACY_CORE_PACKAGE } from '../src/core/paths.ts';
 import { scrubDir } from '../src/core/scrub.ts';
 import { isZip, unzip, zip } from '../src/core/zip.ts';
 import { createdAt, seed } from '../src/data/data.ts';
 import { uniqueName } from '../src/data-runtime.ts';
 import { importCases } from '../src/importer/import.ts';
+import { isPristine, rehash } from '../src/render/render.ts';
 import { upgrade } from '../src/upgrade/upgrade.ts';
 import { workspace } from './helpers.ts';
 
@@ -69,7 +71,7 @@ test('test data: unique names carry the run and their age; changes are refused i
   assert.equal(createdAt('Shopping list'), undefined);
   delete process.env.QEH_RUN_ID;
   const root = workspace();
-  writeFileSync(join(root, 'apps', 'shop', 'app.config.ts'), "import { defineApp } from '@qeh/core';\nexport default defineApp({ name: 'shop', environments: { prod: { baseUrl: 'https://shop.example/', class: 'production' } } });\n");
+  writeFileSync(join(root, 'apps', 'shop', 'app.config.ts'), "import { defineApp } from '@harshasuraweera/playwright-harness';\nexport default defineApp({ name: 'shop', environments: { prod: { baseUrl: 'https://shop.example/', class: 'production' } } });\n");
   const r = await seed(root, 'shop', 'reset');
   assert.equal(r.status, 'fail');
   assert.match(r.errors![0]!, /refused in prod/);
@@ -97,6 +99,40 @@ test('upgrade: migrates an old layout, protects edits, and a second run is a no-
   assert.deepEqual(second.checks!.filter((c) => c.status === 'ok' && c.id !== 'agents').map((c) => c.id), []);
 });
 
+test('upgrade: moves a workspace from @qeh/core to the published package name, keeping generated files pristine', async () => {
+  const root = workspace();
+  const NEW = CORE_PACKAGE;
+  const OLD = LEGACY_CORE_PACKAGE;
+  const legacy = (f: string) => writeFileSync(join(root, f), readFileSync(join(root, f), 'utf8').split(NEW).join(OLD));
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  delete pkg.devDependencies[NEW];
+  pkg.devDependencies[OLD] = 'file:../qeh-core-1.0.0.tgz';
+  writeFileSync(join(root, 'package.json'), JSON.stringify(pkg, null, 2));
+  for (const f of ['qe.config.ts', 'apps/shop/app.config.ts', 'apps/shop/playwright.config.ts', '.claude/settings.json', '.mcp.json', 'CLAUDE.md']) legacy(f);
+  // A rendered spec from before the rename: same body with the old import, re-stamped so it is pristine.
+  const golden = readFileSync(join(import.meta.dirname, 'golden', 'api', 'account', 'TC-API-GET-ME-HAPPY-get-me-succeeds-with-a-valid-request.spec.ts'), 'utf8');
+  const spec = join(root, 'apps', 'shop', 'tests', 'api', 'get-me.spec.ts');
+  writeFileSync(spec, rehash(golden.split(NEW).join(OLD)));
+  assert.ok(isPristine(readFileSync(spec, 'utf8')));
+
+  const dry = await upgrade(root, true);
+  assert.ok(dry.checks!.some((c) => c.id === 'package-rename'));
+  assert.match(readFileSync(spec, 'utf8'), /@qeh\/core\/api/, 'dry run changes nothing');
+
+  await upgrade(root, false);
+  const after = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies;
+  assert.equal(after[OLD], undefined);
+  assert.match(after[NEW], /^file:/, 'an old tarball moves to the running harness');
+  assert.equal(readFileSync(spec, 'utf8'), golden, 'a migrated generated file equals a fresh render');
+  for (const f of ['qe.config.ts', 'apps/shop/app.config.ts', 'apps/shop/playwright.config.ts', '.claude/settings.json', '.mcp.json', 'CLAUDE.md']) {
+    assert.ok(!readFileSync(join(root, f), 'utf8').includes(OLD), `${f} still names ${OLD}`);
+  }
+  const hooks = JSON.stringify(JSON.parse(readFileSync(join(root, '.claude', 'settings.json'), 'utf8')).hooks);
+  assert.equal(hooks.split('hook log').length - 1, 1, 'renamed hook commands are not added a second time');
+  const second = await upgrade(root, false);
+  assert.ok(!second.checks!.some((c) => c.id === 'package-rename'), 'a second run is a no-op');
+});
+
 test('impact: globs and changed files map to the affected cases (FR-EXE-06)', async () => {
   assert.ok(globToRegExp('src/cart/**').test('src/cart/a/b.ts'));
   assert.ok(globToRegExp('src/*.ts').test('src/x.ts') && !globToRegExp('src/*.ts').test('src/a/x.ts'));
@@ -105,7 +141,7 @@ test('impact: globs and changed files map to the affected cases (FR-EXE-06)', as
   const app = join(root, 'apps', 'todo');
   cpSync(join(import.meta.dirname, '..', 'examples', 'todomvc', 'testrail-todomvc.csv'), join(app, 'inputs', 'testrail-todomvc.csv'));
   cpSync(join(import.meta.dirname, '..', 'examples', 'todomvc', 'todo.steps.ts'), join(app, 'tests', 'steps', 'todo.steps.ts'));
-  writeFileSync(join(app, 'tests', 'steps', 'other.steps.ts'), "import { defineStep } from '@qeh/core/steps';\nexport const x = defineStep('Unused step', async ({ page }) => { await page.goto('/'); });\n");
+  writeFileSync(join(app, 'tests', 'steps', 'other.steps.ts'), "import { defineStep } from '@harshasuraweera/playwright-harness/steps';\nexport const x = defineStep('Unused step', async ({ page }) => { await page.goto('/'); });\n");
   await importCases(root, { app: 'todo', file: 'testrail-todomvc.csv', apply: true, approveMapping: true });
   git('add', '-A'); git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'base'); git('branch', 'base');
   const cfg = await loadAppConfig(root, 'todo');

@@ -20,7 +20,7 @@ In this workspace tests are rendered from canonical cases; you never write spec 
 ### Procedure
 
 1. Reuse before create: search `tests/steps/` and `tests/pages/` for a definition that matches or can be parameterised (`{string}`, `{int}`, `{float}`, `{word}`).
-2. For each new step text add `export const <name> = defineStep('<cucumber expression>', async ({ <fixtures> }, ...args) => { ... })` from `@qeh/core/steps`. The expression must match the canonical step text exactly (no trailing period).
+2. For each new step text add `export const <name> = defineStep('<cucumber expression>', async ({ <fixtures> }, ...args) => { ... })` from `@harshasuraweera/playwright-harness/steps`. The expression must match the canonical step text exactly (no trailing period).
 3. Look up every Playwright API you have not verified in this session with `mcp__qeh__kb_search` before using it. Follow `knowledge/playwright/<version>/cheatsheet.md`.
 4. Verify locators on the live app with the browser tools (`browser_snapshot`, `browser_generate_locator`). Prefer role, label and test-id locators.
 5. Steps that state an expected result must assert with a web-first assertion. Steps that act must not assert on unrelated state.

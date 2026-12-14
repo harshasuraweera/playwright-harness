@@ -2,7 +2,7 @@
 // Reuse these wordings in cases; add app-specific steps in your own *.steps.ts files.
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { defineStep } from '@qeh/core/steps';
+import { defineStep } from '@harshasuraweera/playwright-harness/steps';
 
 const lastStatus = new WeakMap<Page, number>();
 

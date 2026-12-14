@@ -1,7 +1,7 @@
-// qeh:generated case=TC-API-GET-CART-HAPPY rules=none source=openapi:getCart#happy hash=29cc9e944f5e3ab7
+// qeh:generated case=TC-API-GET-CART-HAPPY rules=none source=openapi:getCart#happy hash=0d1a20cf404ad795
 // Rendered from apps/todo/cases/api/cart/TC-API-GET-CART-HAPPY-get-cart-succeeds-with-a-valid-request.case.yaml. Edit the case or the OpenAPI description, not this file. Hand-edited tests must carry the manual-edit tag.
 import { expect, test } from '@playwright/test';
-import { ApiSession } from '@qeh/core/api';
+import { ApiSession } from '@harshasuraweera/playwright-harness/api';
 
 test.describe("cart", () => {
   test("TC-API-GET-CART-HAPPY GET /cart succeeds with a valid request", { tag: ["@TC-API-GET-CART-HAPPY","@priority-high","@api","@happy"], annotation: [{"type":"case","description":"TC-API-GET-CART-HAPPY"},{"type":"source","description":"openapi:getCart#happy"}] }, async ({ playwright, baseURL }) => {

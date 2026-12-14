@@ -1,7 +1,7 @@
-// qeh:generated case=TC-API-ADD-CART-ITEM-NO-AUTH rules=none source=openapi:addCartItem#no-auth hash=c8e97f21f07b8b50
+// qeh:generated case=TC-API-ADD-CART-ITEM-NO-AUTH rules=none source=openapi:addCartItem#no-auth hash=c55567a62e808bb4
 // Rendered from apps/todo/cases/api/cart/TC-API-ADD-CART-ITEM-NO-AUTH-post-cart-refuses-an-anonymous-request.case.yaml. Edit the case or the OpenAPI description, not this file. Hand-edited tests must carry the manual-edit tag.
 import { expect, test } from '@playwright/test';
-import { ApiSession } from '@qeh/core/api';
+import { ApiSession } from '@harshasuraweera/playwright-harness/api';
 
 test.describe("cart", () => {
   test("TC-API-ADD-CART-ITEM-NO-AUTH POST /cart refuses an anonymous request", { tag: ["@TC-API-ADD-CART-ITEM-NO-AUTH","@priority-high","@api","@no-auth"], annotation: [{"type":"case","description":"TC-API-ADD-CART-ITEM-NO-AUTH"},{"type":"source","description":"openapi:addCartItem#no-auth"}] }, async ({ playwright, baseURL }) => {

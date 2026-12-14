@@ -1,4 +1,4 @@
-// Runtime entry "@qeh/core/api" for generated API tests. Imports only types from @playwright/test.
+// Runtime entry "@harshasuraweera/playwright-harness/api" for generated API tests. Imports only types from @playwright/test.
 import { existsSync } from 'node:fs';
 import type { APIRequestContext, APIResponse, PlaywrightWorkerArgs } from '@playwright/test';
 import { Ajv, type ValidateFunction } from 'ajv';

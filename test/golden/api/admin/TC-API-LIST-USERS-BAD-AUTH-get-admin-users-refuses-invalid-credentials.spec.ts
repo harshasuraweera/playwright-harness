@@ -1,7 +1,7 @@
-// qeh:generated case=TC-API-LIST-USERS-BAD-AUTH rules=none source=openapi:listUsers#bad-auth hash=f2978dedbf118c65
+// qeh:generated case=TC-API-LIST-USERS-BAD-AUTH rules=none source=openapi:listUsers#bad-auth hash=53a3f8f4dcfeecc6
 // Rendered from apps/todo/cases/api/admin/TC-API-LIST-USERS-BAD-AUTH-get-admin-users-refuses-invalid-credentials.case.yaml. Edit the case or the OpenAPI description, not this file. Hand-edited tests must carry the manual-edit tag.
 import { expect, test } from '@playwright/test';
-import { ApiSession } from '@qeh/core/api';
+import { ApiSession } from '@harshasuraweera/playwright-harness/api';
 
 test.describe("admin", () => {
   test("TC-API-LIST-USERS-BAD-AUTH GET /admin/users refuses invalid credentials", { tag: ["@TC-API-LIST-USERS-BAD-AUTH","@priority-high","@api","@bad-auth"], annotation: [{"type":"case","description":"TC-API-LIST-USERS-BAD-AUTH"},{"type":"source","description":"openapi:listUsers#bad-auth"}] }, async ({ playwright, baseURL }) => {

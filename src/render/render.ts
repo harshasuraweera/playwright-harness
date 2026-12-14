@@ -58,6 +58,12 @@ export function withHash(text: string): string {
   return text.replace(HASH_TOKEN, sha256(text).slice(0, 16));
 }
 
+// Re-stamps a generated file after a deliberate harness-side edit (for example an import rename in "qeh upgrade").
+export function rehash(text: string): string {
+  const m = /hash=([0-9a-f]{16})/.exec(text.slice(0, 400));
+  return m ? withHash(text.replace(`hash=${m[1]}`, `hash=${HASH_TOKEN}`)) : text;
+}
+
 // A generated file is untouched when its body still hashes to the value in its header.
 export function isPristine(raw: string): boolean {
   // Git on Windows may check files out with CRLF; the hash is over LF content.

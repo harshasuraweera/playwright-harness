@@ -1,4 +1,4 @@
-# qeh:generated ci provider=github app=workspace hash=3497727f750c0584
+# qeh:generated ci provider=github app=workspace hash=c4f903b50c929248
 # Weekly knowledge-base refresh as a pull request, and a canary against the newest Playwright (FR-KB-06, FR-KB-12).
 name: qeh knowledge base
 
@@ -26,7 +26,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Build the local harness (@qeh/core)
+      - name: Build the local harness
         working-directory: .
         run: npm ci && npm run build
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE" && git config --global user.name "qeh-bot" && git config --global user.email "qeh-bot@users.noreply.github.com"
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Build the local harness (@qeh/core)
+      - name: Build the local harness
         working-directory: .
         run: npm ci && npm run build
       - run: npm ci

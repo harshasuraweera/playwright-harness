@@ -1,7 +1,7 @@
 // qeh:generated case={{id}} rules={{rules}} source={{source}} hash={{hash}}
 // Rendered from {{casePath}}. Edit the case or the OpenAPI description, not this file. Hand-edited tests must carry the manual-edit tag.
 import { expect, test } from '@playwright/test';
-import { ApiSession } from '@qeh/core/api';
+import { ApiSession } from '@harshasuraweera/playwright-harness/api';
 
 test.describe({{describe}}, () => {
   test({{title}}, { tag: {{tags}}, annotation: {{annotations}}{{lockOption}} }, async ({ playwright, baseURL }) => {

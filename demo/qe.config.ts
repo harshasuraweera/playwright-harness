@@ -1,4 +1,4 @@
-import { defineWorkspace } from '@qeh/core';
+import { defineWorkspace } from '@harshasuraweera/playwright-harness';
 
 // Workspace profile: defaults shared by every app under apps/. Each app.config.ts can override them.
 export default defineWorkspace({

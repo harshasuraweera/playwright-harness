@@ -1,4 +1,4 @@
-// Runtime entry "@qeh/core/steps": style-neutral step definitions shared by the Playwright and Gherkin renderers.
+// Runtime entry "@harshasuraweera/playwright-harness/steps": style-neutral step definitions shared by the Playwright and Gherkin renderers.
 // Kept free of other harness imports so tests load nothing but this file.
 import type { PlaywrightTestArgs, PlaywrightTestOptions, PlaywrightWorkerArgs, PlaywrightWorkerOptions } from '@playwright/test';
 

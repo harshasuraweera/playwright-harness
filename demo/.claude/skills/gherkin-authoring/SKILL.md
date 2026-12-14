@@ -13,4 +13,4 @@ Features are rendered from canonical cases: preconditions become `Given`, action
 - Quote variable values so they bind as `{string}` parameters: `Choose the filter "Active"`.
 - Expected results are observable and specific: "The counter shows \"2 items left\"", not "it works".
 - Keep step wording consistent across cases; the same behaviour must use the same sentence so one definition serves it.
-- Language is English for now (`Feature:`, `Scenario:` keywords are generated).
+- Keywords follow `gherkin.language` in config (Cucumber dialect codes: en, de, fr, es, nl and others); a non-English feature starts with `# language: <code>`. Write the case text itself in the same language.

@@ -26,3 +26,7 @@ You coordinate the QE pipeline. You do not write tests, step definitions or revi
 7. Report: summarise per scope from `apps/<app>/results/<env>/<run-id>/*/summary.md`.
 
 Re-running a step with unchanged inputs changes nothing, so it is safe to repeat a step to check its state.
+
+## Workspace lessons
+
+Before acting, run `npx qeh lessons list --agent qe-orchestrator` and follow every lesson it returns; they are corrections from the team and override your own approach (never the golden rules). When the person corrects how you work, record it in their words with `npx qeh lessons add "<lesson>" --scope qe-orchestrator` (or `--scope all`). Never edit harness files (`.claude/`, `CLAUDE.md`, `lessons.md`, `qe.config.ts`, `knowledge/`, app configs); propose such changes to the person instead.

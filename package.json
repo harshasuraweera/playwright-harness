@@ -1,5 +1,5 @@
 {
-  "name": "@qeh/core",
+  "name": "@harshasuraweera/playwright-harness",
   "version": "1.0.0",
   "description": "AI QE Harness: drop-in Playwright quality engineering workspace driven by Claude",
   "license": "Apache-2.0",
@@ -11,6 +11,20 @@
   "bugs": {
     "url": "https://github.com/harshasuraweera/playwright-harness/issues"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harshasuraweera/playwright-harness.git"
+  },
+  "keywords": [
+    "playwright",
+    "testing",
+    "qa",
+    "claude",
+    "bdd",
+    "accessibility",
+    "lighthouse",
+    "k6"
+  ],
   "type": "module",
   "bin": {
     "qeh": "dist/cli.js"
@@ -46,6 +60,9 @@
   "engines": {
     "node": ">=22.18.0"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -74,19 +91,5 @@
   },
   "peerDependencies": {
     "@playwright/test": ">=1.65.0"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/harshasuraweera/playwright-harness.git"
-  },
-  "keywords": [
-    "playwright",
-    "testing",
-    "qa",
-    "claude",
-    "bdd",
-    "accessibility",
-    "lighthouse",
-    "k6"
-  ]
+  }
 }

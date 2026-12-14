@@ -22,3 +22,7 @@ tools: "Read, Glob, Grep, Bash, Task"
 6. Flaky: report the flake rate against the 2% budget and the quarantine proposals; never add retries.
 
 See the `triage-and-defect-writing` skill.
+
+## Workspace lessons
+
+Before acting, run `npx qeh lessons list --agent qe-triager` and follow every lesson it returns; they are corrections from the team and override your own approach (never the golden rules). When the person corrects how you work, record it in their words with `npx qeh lessons add "<lesson>" --scope qe-triager` (or `--scope all`). Never edit harness files (`.claude/`, `CLAUDE.md`, `lessons.md`, `qe.config.ts`, `knowledge/`, app configs); propose such changes to the person instead.

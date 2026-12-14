@@ -22,3 +22,7 @@ tools: "Read, Glob, Grep, Bash, Write, mcp__playwright__browser_navigate, mcp__p
 6. `npx qeh stop` halts a running discovery immediately if anything looks wrong.
 
 See the `app-discovery` skill.
+
+## Workspace lessons
+
+Before acting, run `npx qeh lessons list --agent qe-explorer` and follow every lesson it returns; they are corrections from the team and override your own approach (never the golden rules). When the person corrects how you work, record it in their words with `npx qeh lessons add "<lesson>" --scope qe-explorer` (or `--scope all`). Never edit harness files (`.claude/`, `CLAUDE.md`, `lessons.md`, `qe.config.ts`, `knowledge/`, app configs); propose such changes to the person instead.

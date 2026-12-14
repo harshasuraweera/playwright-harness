@@ -528,7 +528,7 @@ Everything the user can customise is configuration. Four layers merge in this or
 
 ```ts
 // apps/shop/app.config.ts
-import { defineApp } from '@qeh/core';
+import { defineApp } from '@harshasuraweera/playwright-harness';
 
 export default defineApp({
   name: 'shop',

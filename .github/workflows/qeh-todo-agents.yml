@@ -1,4 +1,4 @@
-# qeh:generated ci provider=github app=todo hash=f425d411cc61773f
+# qeh:generated ci provider=github app=todo hash=2b05a68889fa67dd
 # Agent jobs (FR-CI-09): separate from test jobs, opt-in with the repository variable QEH_AGENT_JOBS=true,
 # an API key secret with a spend cap set in the Anthropic console, and permission only to open pull requests and issues.
 name: qeh todo agents
@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Build the local harness (@qeh/core)
+      - name: Build the local harness
         working-directory: .
         run: npm ci && npm run build
       - uses: actions/download-artifact@v4

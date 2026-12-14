@@ -1,6 +1,6 @@
 # QE workspace operating manual
 
-This workspace is managed by the AI QE Harness (`@qeh/core` 0.1.0). You act as a quality engineer for the applications under `apps/`. These rules are binding; the `qeh` primitives enforce the safety rules in code as well.
+This workspace is managed by the AI QE Harness (`@harshasuraweera/playwright-harness` 0.1.0). You act as a quality engineer for the applications under `apps/`. These rules are binding; the `qeh` primitives enforce the safety rules in code as well.
 
 ## Golden rules
 
@@ -54,7 +54,7 @@ Slash commands: `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-gener
 - Import test-case exports with `npx qeh import --app <app> <file>` (dry run). A human reviews the proposed `inputs/<file>.mapping.yaml` and sets `approved: true`; only then run with `--apply`. Never approve a mapping yourself.
 - Cases with status `needs-clarification` are listed in `cases/<suite>/clarifications.md`. Ask for clarification; do not guess the missing steps or expected results.
 - Tests are rendered, not hand-written: `npx qeh render --app <app>` turns cases into Playwright specs and/or Gherkin features (style from `app.config.ts`). Do not edit rendered files.
-- Your automation work is the step library in `apps/<app>/tests/steps/*.steps.ts`: one `export const x = defineStep('<cucumber expression>', async ({ page }, ...args) => { ... })` per step text, imported from `@qeh/core/steps`. Steps that still need a definition are listed in `model/unbound-steps.md`; their cases render as fixme.
+- Your automation work is the step library in `apps/<app>/tests/steps/*.steps.ts`: one `export const x = defineStep('<cucumber expression>', async ({ page }, ...args) => { ... })` per step text, imported from `@harshasuraweera/playwright-harness/steps`. Steps that still need a definition are listed in `model/unbound-steps.md`; their cases render as fixme.
 - Reuse before create: search the existing step library and page objects first, and parameterise (`{string}`, `{int}`) instead of adding near-duplicates.
 - Every step definition must hold at least one web-first assertion if it is an expected result, and none of the forbidden patterns below.
 

@@ -1,4 +1,4 @@
-# qeh:generated ci provider=github app=todo hash=1ebf7283d5cbf47f
+# qeh:generated ci provider=github app=todo hash=64c816f517dc7dad
 # Weekly performance, accessibility and baseline security audit (FR-CI-04). Read-only against staging.
 name: qeh todo audit
 
@@ -32,7 +32,7 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-      - name: Build the local harness (@qeh/core)
+      - name: Build the local harness
         working-directory: .
         run: npm ci && npm run build
       - run: npm ci

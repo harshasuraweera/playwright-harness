@@ -6,7 +6,7 @@
     },
     "qeh": {
       "command": "node",
-      "args": ["node_modules/@qeh/core/dist/cli.js", "mcp"]
+      "args": ["node_modules/@harshasuraweera/playwright-harness/dist/cli.js", "mcp"]
     }
   }
 }

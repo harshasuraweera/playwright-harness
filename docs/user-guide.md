@@ -30,19 +30,20 @@ Everything Claude does in a workspace goes through the same `qeh` commands you c
 
 Prerequisites: Node.js 22.18 or later (24 recommended), Git, and Claude Code if you want the agents. Optional tools by scope: Docker, Rancher Desktop or nerdctl (for ZAP and k6 in containers), a local `k6` binary, and `gh`, `glab` or Jenkins CLI for tracker sync and CI validation.
 
+The harness is the npm package `@harshasuraweera/playwright-harness`; its command is `qeh`. There is nothing to install globally: `npx` fetches it to create a workspace, and from then on each workspace has its own pinned copy.
+
 ```sh
-git clone https://github.com/harshasuraweera/playwright-harness.git
-cd playwright-harness
-npm install          # the prepare script builds dist/
-node dist/cli.js --version
+npx --yes --package @harshasuraweera/playwright-harness qeh --version
 ```
 
-The CLI is `dist/cli.js`. Once a workspace exists, it depends on `@qeh/core` and you run `npx qeh <command>` from inside it. Every command accepts the global `--json` flag, which prints the structured result (`primitive`, `status`, `checks`, `data`, `warnings`, `errors`) instead of the readable summary. Exit status is non-zero when the result status is `fail`.
+To work from source instead, clone the repository, run `npm install` (the prepare script builds `dist/`), and use `node /path/to/playwright-harness/dist/cli.js` wherever this guide uses `npx --package @harshasuraweera/playwright-harness qeh`; see the README for `npm link` and packed-tarball installs.
+
+Once a workspace exists, it depends on `@harshasuraweera/playwright-harness` and you run `npx qeh <command>` from inside it. Every command accepts the global `--json` flag, which prints the structured result (`primitive`, `status`, `checks`, `data`, `warnings`, `errors`) instead of the readable summary. Exit status is non-zero when the result status is `fail`.
 
 ## 2. Create a workspace
 
 ```sh
-node /path/to/playwright-harness/dist/cli.js init ~/qe/shop-qe --app shop --url https://staging.shop.example/ --env staging --env-class non-prod
+npx --yes --package @harshasuraweera/playwright-harness qeh init ~/qe/shop-qe --app shop --url https://staging.shop.example/ --env staging --env-class non-prod
 cd ~/qe/shop-qe
 npx qeh doctor
 ```
@@ -79,7 +80,7 @@ In Claude Code, `/qe-init` performs the same steps and then walks you through co
 Edit `apps/<app>/app.config.ts`. A typical profile:
 
 ```ts
-import { defineApp } from '@qeh/core';
+import { defineApp } from '@harshasuraweera/playwright-harness';
 
 export default defineApp({
   name: 'shop',
@@ -202,7 +203,7 @@ Tests are rendered from case steps, and each step text must match a step definit
 
 ```ts
 import { expect } from '@playwright/test';
-import { defineStep } from '@qeh/core/steps';
+import { defineStep } from '@harshasuraweera/playwright-harness/steps';
 
 export const addTodo = defineStep<[string]>('Add the todo {string}', async ({ page }, text) => {
   await page.getByPlaceholder('What needs to be done?').fill(text);
@@ -397,7 +398,7 @@ npx qeh upgrade --dry-run         # what a harness upgrade would change
 npx qeh upgrade                   # apply migrations, update unedited scaffold files and settings
 ```
 
-To upgrade Playwright: `npm install -D @playwright/test@<version>`, then `npx qeh kb refresh --pr`. The refresh records release notes and API changes, and `qeh gate compile` fails on any test that uses a removed API, so the pull request shows exactly what to fix. To upgrade the harness: update `@qeh/core`, then `npx qeh upgrade`. Files you edited are never overwritten; the report lists them so you can merge by hand.
+To upgrade Playwright: `npm install -D @playwright/test@<version>`, then `npx qeh kb refresh --pr`. The refresh records release notes and API changes, and `qeh gate compile` fails on any test that uses a removed API, so the pull request shows exactly what to fix. To upgrade the harness: `npm install -D @harshasuraweera/playwright-harness@latest`, then `npx qeh upgrade`. Files you edited are never overwritten; the report lists them so you can merge by hand. A workspace created before the harness was on npm depends on `@qeh/core`; run `npx --yes --package @harshasuraweera/playwright-harness@latest qeh upgrade` and then `npm install` to move it to the published package.
 
 ---
 

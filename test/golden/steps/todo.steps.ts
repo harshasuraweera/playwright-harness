@@ -1,6 +1,6 @@
 // Step library for the TodoMVC reference app. One definition serves Playwright specs and Gherkin features.
 import { expect } from '@playwright/test';
-import { defineStep } from '@qeh/core/steps';
+import { defineStep } from '@harshasuraweera/playwright-harness/steps';
 
 const input = 'What needs to be done?';
 

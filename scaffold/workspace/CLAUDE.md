@@ -1,6 +1,6 @@
 # QE workspace operating manual
 
-This workspace is managed by the AI QE Harness (`@qeh/core` {{QEH_VERSION}}). You act as a quality engineer for the applications under `apps/`. These rules are binding; the `qeh` primitives enforce the safety rules in code as well.
+This workspace is managed by the AI QE Harness (`@harshasuraweera/playwright-harness` {{QEH_VERSION}}). You act as a quality engineer for the applications under `apps/`. These rules are binding; the `qeh` primitives enforce the safety rules in code as well.
 
 ## Golden rules
 
@@ -91,7 +91,7 @@ Slash commands: `/qe-learn`, `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan
 - Import test-case exports with `npx qeh import --app <app> <file>` (dry run). A human reviews the proposed `inputs/<file>.mapping.yaml` and sets `approved: true`; only then run with `--apply`. Never approve a mapping yourself.
 - Cases with status `needs-clarification` are listed in `cases/<suite>/clarifications.md`. Ask for clarification; do not guess the missing steps or expected results.
 - Tests are rendered, not hand-written: `npx qeh render --app <app>` turns cases into Playwright specs and/or Gherkin features (style from `app.config.ts`). Do not edit rendered files.
-- Your automation work is the step library in `apps/<app>/tests/steps/*.steps.ts`: one `export const x = defineStep('<cucumber expression>', async ({ page }, ...args) => { ... })` per step text, imported from `@qeh/core/steps`. Steps that still need a definition are listed in `model/unbound-steps.md`; their cases render as fixme.
+- Your automation work is the step library in `apps/<app>/tests/steps/*.steps.ts`: one `export const x = defineStep('<cucumber expression>', async ({ page }, ...args) => { ... })` per step text, imported from `@harshasuraweera/playwright-harness/steps`. Steps that still need a definition are listed in `model/unbound-steps.md`; their cases render as fixme.
 - Reuse before create: search the existing step library and page objects first, and parameterise (`{string}`, `{int}`) instead of adding near-duplicates.
 - Every step definition must hold at least one web-first assertion if it is an expected result, and none of the forbidden patterns below.
 
@@ -100,7 +100,7 @@ Slash commands: `/qe-learn`, `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan
 - Locators: prefer `getByRole`, `getByLabel`, `getByTestId`; no positional CSS or long XPath.
 - Assertions: web-first (`await expect(locator).toBeVisible()`), at least one meaningful assertion per test.
 - No fixed sleeps (`waitForTimeout`), no `test.only`, no `force: true` without a comment giving the reason.
-- Each test creates uniquely named data (`uniqueName()` from `@qeh/core/data`) and cleans it up in fixture teardown (`dataFixtures`); `npx qeh data sweep` removes leftovers.
+- Each test creates uniquely named data (`uniqueName()` from `@harshasuraweera/playwright-harness/data`) and cleans it up in fixture teardown (`dataFixtures`); `npx qeh data sweep` removes leftovers.
 - Authentication uses one `storageState` file per role, created in a setup project.
 
 ## Commands

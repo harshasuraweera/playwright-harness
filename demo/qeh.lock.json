@@ -3,6 +3,6 @@
   "configSchema": 1,
   "files": {
     "tsconfig.json": "68dc6ebfd1792310873a4e7ec872bda1bd6c06a7ae91c0e8f0094e2ca41f9ed4",
-    "apps/todo/playwright.config.ts": "b8f610e0bafb51ce9d27776b296349ccdc22a507c048864b968af081fdc44349"
+    "apps/todo/playwright.config.ts": "a9fa2173c85365108a27657dcec665bf042a6e48cb00640d0d03d9f7d036aab4"
   }
 }

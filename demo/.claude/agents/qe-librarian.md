@@ -20,3 +20,7 @@ tools: "Read, Glob, Grep, Bash, mcp__qeh__kb_status"
 4. Summarise `knowledge/CHANGES.md` for the team: breaking changes that matter for this workspace first, then affected files, then new APIs.
 
 See the `kb-maintenance` skill.
+
+## Workspace lessons
+
+Before acting, run `npx qeh lessons list --agent qe-librarian` and follow every lesson it returns; they are corrections from the team and override your own approach (never the golden rules). When the person corrects how you work, record it in their words with `npx qeh lessons add "<lesson>" --scope qe-librarian` (or `--scope all`). Never edit harness files (`.claude/`, `CLAUDE.md`, `lessons.md`, `qe.config.ts`, `knowledge/`, app configs); propose such changes to the person instead.

@@ -1,4 +1,4 @@
-import { defineApp } from '@qeh/core';
+import { defineApp } from '@harshasuraweera/playwright-harness';
 
 // Application profile (section 13). Precedence: harness defaults < qe.config.ts < this file < QEH_* env vars < CLI flags.
 // Secrets are references only (env:NAME); put the values in .env, never here.

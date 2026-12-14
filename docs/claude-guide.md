@@ -16,7 +16,7 @@ Claude reaches the harness in two ways. The `qeh` MCP server exposes every comma
 
 Claude Code gives the full experience: MCP tools, shell, file editing, the qe-* agents and the `/qe-*` slash commands.
 
-1. Create a workspace (see the README Quick start), for example `npx --yes --package ~/.qeh/qeh-core-1.0.0.tgz qeh init --app shop --url https://staging.shop.example/`.
+1. Create a workspace (see the README Quick start), for example `npx --yes --package @harshasuraweera/playwright-harness qeh init --app shop --url https://staging.shop.example/`.
 2. Open the workspace folder in Claude Code (`claude` in a terminal in that folder, or the VS Code or JetBrains extension).
 3. Approve the project MCP servers when asked. `.mcp.json` in the workspace registers `qeh` and `playwright`. Check with `/mcp`: `qeh` should be connected.
 4. Ask: "Check that the workspace is set up." Claude runs `doctor` and reports.
@@ -35,7 +35,7 @@ Edit `claude_desktop_config.json` (Windows: `%APPDATA%\Claude\claude_desktop_con
     "qeh": {
       "command": "node",
       "args": [
-        "C:/work/my-qe/node_modules/@qeh/core/dist/cli.js",
+        "C:/work/my-qe/node_modules/@harshasuraweera/playwright-harness/dist/cli.js",
         "mcp",
         "--workspace",
         "C:/work/my-qe"
@@ -90,7 +90,7 @@ CI runs the deterministic commands only: `doctor`, `kb status`, `render --check`
 
 | Symptom | Fix |
 | --- | --- |
-| `/mcp` shows `qeh` failed | Run `npx qeh doctor` in the workspace; make sure `npm install` completed and `node_modules/@qeh/core/dist/cli.js` exists |
+| `/mcp` shows `qeh` failed | Run `npx qeh doctor` in the workspace; make sure `npm install` completed and `node_modules/@harshasuraweera/playwright-harness/dist/cli.js` exists |
 | Claude runs `qeh` and gets "not recognized" | It should use `npx qeh` or the MCP tools; remind it, or update `CLAUDE.md` with `npx qeh upgrade` |
 | A tool call seems to hang | `discover`, `run` and `audit` take minutes; progress is visible when you run them in a terminal |
 | Claude wants to approve something itself | It must not; say no. Approvals are only valid from you |

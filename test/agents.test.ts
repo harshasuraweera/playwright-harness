@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { buildAgents, composeAgent, splitFrontmatter } from '../src/agents/build.ts';
 import { preNavigateHook } from '../src/commands/hook.ts';
 import { recordReview } from '../src/commands/gates.ts';
+import { sha256 } from '../src/core/fsutil.ts';
 import { workspace } from './helpers.ts';
 
 const UPSTREAM = '---\nname: playwright-test-generator\ndescription: upstream\ntools: Glob, Read, mcp__pt__write_test, mcp__pt__snapshot\nmodel: sonnet\n---\n\nUpstream body text.\n';
@@ -46,6 +47,15 @@ test('build installs agents, skills and commands idempotently and protects hand 
   assert.ok(first.data!.written.length > 20);
   const second = await buildAgents(root);
   assert.equal(second.data!.written.length, 0);
+
+  // An unedited file from an older harness, checked out with CRLF on Windows, is still updated, not a conflict.
+  const lockFile = join(root, '.claude', 'qeh.lock.json');
+  const older = readFileSync(join(root, '.claude', 'agents', 'qe-planner.md'), 'utf8') + 'older harness line\n';
+  writeFileSync(lockFile, JSON.stringify({ ...JSON.parse(readFileSync(lockFile, 'utf8')), '.claude/agents/qe-planner.md': sha256(older) }));
+  writeFileSync(join(root, '.claude', 'agents', 'qe-planner.md'), older.replace(/\n/g, '\r\n'));
+  const crlf = await buildAgents(root);
+  assert.deepEqual(crlf.data!.conflicts, []);
+  assert.deepEqual(crlf.data!.written, ['.claude/agents/qe-planner.md']);
 
   appendFileSync(join(root, '.claude', 'agents', 'qe-reviewer.md'), '\nlocal edit\n');
   const third = await buildAgents(root);
@@ -91,7 +101,7 @@ test('static gates G2, G3 and G7 catch forbidden patterns and untraceable tests'
     scaffoldApp(ws!, { app, url: 'https://demo.playwright.dev/todomvc/', envName: 'demo', envClass: 'non-prod', style: 'playwright', force: false });
     writeFileSync(join(appDir, 'tests', 'steps', 'bad.steps.ts'), [
       "import { expect } from '@playwright/test';",
-      "import { defineStep } from '@qeh/core/steps';",
+      "import { defineStep } from '@harshasuraweera/playwright-harness/steps';",
       "export const s = defineStep('x', async ({ page }) => {",
       '  await page.waitForTimeout(100);',
       "  await page.locator('//div[2]/span').click();",
