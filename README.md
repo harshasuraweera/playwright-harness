@@ -2,7 +2,9 @@
 
 A drop-in workspace that lets Claude act as a full-stack quality engineer on top of deterministic Playwright tests. Install it into an empty folder, point it at an application, and it imports or discovers what to test, generates tests in Playwright or Gherkin style, runs functional, API, performance, load, accessibility, compatibility, visual and security scopes, heals and triages failures, and publishes results through CI. No LLM sits in the test execution path; people approve every point where AI inference can be wrong.
 
-The [user guide](docs/user-guide.md) walks through the whole workflow end to end and documents every command, configuration key and file format. The full requirements are in [docs/requirements-specification.md](docs/requirements-specification.md). `demo/` is a working workspace for the TodoMVC reference app, run by this repository's CI.
+The [user guide](docs/user-guide.md) walks through the whole workflow end to end and documents every command, configuration key and file format. Every document is listed under [Documentation](#documentation); [`demo/`](demo/) is a working workspace for the TodoMVC reference app, run by this repository's CI.
+
+**On this page:** [Quick start](#quick-start) · [Documentation](#documentation) · [How it works](#how-it-works) · [Commands](#commands) · [Safety by construction](#safety-by-construction) · [Acceptance criteria](#acceptance-criteria) · [Known limitations](#known-limitations) · [Repository layout](#repository-layout) · [Contributing](#contributing) · [Decisions](#decisions) · [License](#license)
 
 ## Quick start
 
@@ -46,6 +48,34 @@ With option A the workspace depends on the clone (`file:` path); with option B i
 Then open the workspace in Claude Code and ask in plain language, for example "learn how the shop works as a customer" or "run the smoke tests". Claude picks and runs the harness commands; the tests it produces are plain Playwright and run in CI without AI. See [docs/claude-guide.md](docs/claude-guide.md).
 
 `qeh init` pins the current Playwright, installs Chromium, writes the workspace layout, builds the version-matched knowledge base and installs the agents, skills and slash commands for Claude Code. Open the workspace in Claude Code and use `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-generate`, `/qe-run`, `/qe-audit`, `/qe-triage` or `/qe-heal`; `/qe-learn` records a correction so every session and agent reuses it.
+
+## Documentation
+
+New here? Follow the [Quick start](#quick-start), then [Part 1 of the user guide](docs/user-guide.md#part-1-end-to-end-walkthrough) end to end, and [Using the harness with Claude](docs/claude-guide.md) to drive it in plain language. Every document has a navigation bar at the top to move between them.
+
+| Document | What it covers |
+| --- | --- |
+| [User guide](docs/user-guide.md) | End-to-end walkthrough (install, configure, import or discover cases, generate, run, audit, triage and heal, CI), a command summary, configuration keys and file formats, troubleshooting |
+| [Using the harness with Claude](docs/claude-guide.md) | Setup in Claude Code and Claude Desktop, what to ask for, slash commands, lessons, approvals and what runs in CI |
+| [Command reference](docs/commands.md) | Every `qeh` command: what it does, when to use it, prerequisites, options, output and an example; the result envelope and BLOCKED approvals |
+| [Requirements specification](docs/requirements-specification.md) | Goals, personas and use cases, functional and non-functional requirements, acceptance criteria, risks and decisions |
+| [Changelog](CHANGELOG.md) | What changed in each release |
+| [Contributing](CONTRIBUTING.md) | Development setup, pull requests and the release process |
+| [Security policy](SECURITY.md) | How to report a vulnerability privately |
+| [Code of conduct](CODE_OF_CONDUCT.md) | Community standards |
+| [License](LICENSE) | Apache License 2.0 |
+
+What a workspace gets, and the sources it is built from:
+
+| Source | What it is |
+| --- | --- |
+| [Workspace `CLAUDE.md`](scaffold/workspace/CLAUDE.md) | The rules Claude follows in every workspace: golden rules, which command fits which request, how to handle BLOCKED results |
+| [Agents](claude/agents/) | The 13 `qe-*` agents and their contracts (orchestrator, explorer, analyst, planner, generator, reviewer, healer, triager and more) |
+| [Skills](claude/skills/) | The 21 skills with the conventions agents follow (Playwright, Gherkin, healing rules, accessibility, security, load, CI) |
+| [Slash commands](claude/commands/) | `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-generate`, `/qe-run`, `/qe-audit`, `/qe-triage`, `/qe-heal`, `/qe-learn` |
+| [Playwright cheat sheet](kb-content/cheatsheet.md) and [verified patterns](kb-content/patterns/) | Seed content of each workspace's version-matched knowledge base |
+| [Examples](examples/) | A TestRail export and step library for TodoMVC, and `refapp`, a local reference shop with an OpenAPI spec |
+| [Demo workspace](demo/) | A complete workspace on this harness, with its generated CI in [`.github/workflows/`](.github/workflows/) |
 
 ## How it works
 

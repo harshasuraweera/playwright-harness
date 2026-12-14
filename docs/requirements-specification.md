@@ -1,6 +1,33 @@
 # AI QE Harness - Requirements Specification
 
+<!-- nav -->
+[README](../README.md) · [User guide](user-guide.md) · [Using with Claude](claude-guide.md) · [Command reference](commands.md) · **Requirements** · [Changelog](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md)
+<!-- /nav -->
+
 Dec 2, 2026 · @Harsha
+
+<!-- toc -->
+## Contents
+
+- [1. Purpose and scope](#1-purpose-and-scope)
+- [2. Personas and use cases](#2-personas-and-use-cases)
+- [3. Operating modes](#3-operating-modes)
+- [4. Test case intake and import](#4-test-case-intake-and-import)
+- [5. Application discovery and business-rule inference](#5-application-discovery-and-business-rule-inference)
+- [6. Test design, canonical format and output styles](#6-test-design-canonical-format-and-output-styles)
+- [7. Test scopes](#7-test-scopes)
+- [8. Execution, healing, triage and reporting](#8-execution-healing-triage-and-reporting)
+- [9. Playwright knowledge system](#9-playwright-knowledge-system)
+- [10. Agents, skills and core primitives](#10-agents-skills-and-core-primitives)
+- [11. Workspace layout, test data and results](#11-workspace-layout-test-data-and-results)
+- [12. CI/CD runner requirements](#12-cicd-runner-requirements)
+- [13. Configuration model](#13-configuration-model)
+- [14. Non-functional requirements](#14-non-functional-requirements)
+- [15. Quality gates and acceptance criteria](#15-quality-gates-and-acceptance-criteria)
+- [16. Phased delivery roadmap](#16-phased-delivery-roadmap)
+- [17. Risks, assumptions and open decisions](#17-risks-assumptions-and-open-decisions)
+- [Sources](#sources)
+<!-- /toc -->
 
 ## 1. Purpose and scope
 

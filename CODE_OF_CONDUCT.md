@@ -1,5 +1,9 @@
 # Code of Conduct
 
+<!-- nav -->
+[README](README.md) · [User guide](docs/user-guide.md) · [Using with Claude](docs/claude-guide.md) · [Command reference](docs/commands.md) · [Requirements](docs/requirements-specification.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+<!-- /nav -->
+
 ## Our pledge
 
 We pledge to make participation in this project a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, or sexual identity and orientation.

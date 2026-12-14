@@ -1,5 +1,9 @@
 # Security Policy
 
+<!-- nav -->
+[README](README.md) · [User guide](docs/user-guide.md) · [Using with Claude](docs/claude-guide.md) · [Command reference](docs/commands.md) · [Requirements](docs/requirements-specification.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · **Security**
+<!-- /nav -->
+
 ## Reporting a vulnerability
 
 Please report suspected vulnerabilities privately by emailing **hi@harshasuraweera.com**.

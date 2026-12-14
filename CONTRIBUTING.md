@@ -1,5 +1,9 @@
 # Contributing
 
+<!-- nav -->
+[README](README.md) · [User guide](docs/user-guide.md) · [Using with Claude](docs/claude-guide.md) · [Command reference](docs/commands.md) · [Requirements](docs/requirements-specification.md) · [Changelog](CHANGELOG.md) · **Contributing** · [Security](SECURITY.md)
+<!-- /nav -->
+
 Thank you for helping improve AI QE Harness.
 
 ## Before starting

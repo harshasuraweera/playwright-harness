@@ -1,4 +1,8 @@
-﻿# Changelog
+# Changelog
+
+<!-- nav -->
+[README](README.md) · [User guide](docs/user-guide.md) · [Using with Claude](docs/claude-guide.md) · [Command reference](docs/commands.md) · [Requirements](docs/requirements-specification.md) · **Changelog** · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+<!-- /nav -->
 
 ## 1.0.0 (2026-12-14)
 

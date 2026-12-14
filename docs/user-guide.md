@@ -1,26 +1,52 @@
 # AI QE Harness user guide
 
+<!-- nav -->
+[README](../README.md) · **User guide** · [Using with Claude](claude-guide.md) · [Command reference](commands.md) · [Requirements](requirements-specification.md) · [Changelog](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md)
+<!-- /nav -->
+
 This guide takes you from an empty folder to a maintained, CI-integrated test suite, and explains every `qeh` command on the way. Part 1 is the end-to-end walkthrough; Part 2 is the command reference; Part 3 covers configuration and file formats.
 
 Everything Claude does in a workspace goes through the same `qeh` commands you can run yourself. You can drive the harness from Claude Code with the slash commands, or by hand from a terminal, or mix the two.
 
 ## Contents
 
-- Part 1: End-to-end walkthrough
-  - 1. Install the harness
-  - 2. Create a workspace
-  - 3. Configure the application, environments and roles
-  - 4. Get test cases: import, discover or generate from a spec
-  - 5. Turn cases into tests
-  - 6. Quality gates and reviews
-  - 7. Run tests
-  - 8. Non-functional audits
-  - 9. Triage, healing and defects
-  - 10. CI
-  - 11. Keep the workspace current
-- Part 2: Command reference
-- Part 3: Configuration and file formats
-- Part 4: Troubleshooting
+<!-- toc -->
+- [Part 1: End-to-end walkthrough](#part-1-end-to-end-walkthrough)
+  - [1. Install the harness](#1-install-the-harness)
+  - [2. Create a workspace](#2-create-a-workspace)
+  - [3. Configure the application, environments and roles](#3-configure-the-application-environments-and-roles)
+  - [4. Get test cases](#4-get-test-cases)
+    - [4a. Import existing test cases (UC-1)](#4a-import-existing-test-cases-uc-1)
+    - [4b. Discover an undocumented application (UC-2)](#4b-discover-an-undocumented-application-uc-2)
+    - [4c. Generate API cases from a specification (UC-3)](#4c-generate-api-cases-from-a-specification-uc-3)
+  - [5. Turn cases into tests](#5-turn-cases-into-tests)
+    - [The step library](#the-step-library)
+    - [Render](#render)
+  - [6. Quality gates and reviews](#6-quality-gates-and-reviews)
+  - [7. Run tests](#7-run-tests)
+  - [8. Non-functional audits](#8-non-functional-audits)
+  - [9. Triage, healing and defects](#9-triage-healing-and-defects)
+  - [10. CI](#10-ci)
+  - [11. Keep the workspace current](#11-keep-the-workspace-current)
+- [Part 2: Command reference](#part-2-command-reference)
+  - [Workspace](#workspace)
+  - [Safety](#safety)
+  - [Knowledge base](#knowledge-base)
+  - [Intake and cases](#intake-and-cases)
+  - [Tests](#tests)
+  - [Scopes](#scopes)
+  - [Results and data](#results-and-data)
+  - [Maintenance and trackers](#maintenance-and-trackers)
+  - [CI](#ci)
+  - [Claude Code slash commands and agents](#claude-code-slash-commands-and-agents)
+- [Part 3: Configuration and file formats](#part-3-configuration-and-file-formats)
+  - [Configuration keys](#configuration-keys)
+  - [Canonical case (`*.case.yaml`)](#canonical-case-caseyaml)
+  - [Import mapping (`inputs/<file>.mapping.yaml`)](#import-mapping-inputsfilemappingyaml)
+  - [Security scope file (`apps/<app>/security-scope.yaml`)](#security-scope-file-appsappsecurity-scopeyaml)
+  - [Seed file (`apps/<app>/data/seeds/<name>.yaml`)](#seed-file-appsappdataseedsnameyaml)
+- [Part 4: Troubleshooting](#part-4-troubleshooting)
+<!-- /toc -->
 
 ---
 

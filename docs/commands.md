@@ -1,10 +1,33 @@
 # qeh command reference
 
+<!-- nav -->
+[README](../README.md) · [User guide](user-guide.md) · [Using with Claude](claude-guide.md) · **Command reference** · [Requirements](requirements-specification.md) · [Changelog](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md)
+<!-- /nav -->
+
 This reference describes every `qeh` command as it is implemented in `src/cli.ts` and the modules it calls. For the end-to-end walkthrough and the configuration keys, see the [user guide](user-guide.md).
 
 Headings below name commands as `qeh <command>`. Inside a workspace the harness is a local dependency, so type `npx qeh <command>`; a bare `qeh` works only after a global install (`npm install -g @harshasuraweera/playwright-harness`) or `npm link` in a harness clone (PowerShell otherwise reports "The term 'qeh' is not recognized"). Outside a workspace, run `init` with `npx --yes --package @harshasuraweera/playwright-harness qeh init`.
 
 Run commands from inside a workspace, that is, any folder at or below one that contains `qe.config.ts`. Every command except `init` looks for that file first and fails with `not inside a QE workspace (no qe.config.ts found); run "qeh init" first` when it cannot find one. Commands that take `--app` need a folder `apps/<app>/` with an `app.config.ts`; otherwise they fail with `App "<name>" not found`.
+
+<!-- toc -->
+## Contents
+
+- [Result envelope and logging](#result-envelope-and-logging)
+- [Missing data and approvals](#missing-data-and-approvals)
+- [Workspace setup](#workspace-setup): [init](#qeh-init) · [app add](#qeh-app-add) · [app list](#qeh-app-list) · [doctor](#qeh-doctor) · [upgrade](#qeh-upgrade)
+- [Knowledge base](#knowledge-base): [kb refresh](#qeh-kb-refresh) · [kb search](#qeh-kb-search) · [kb status](#qeh-kb-status) · [kb verify](#qeh-kb-verify) · [kb sync-agents](#qeh-kb-sync-agents)
+- [Intake and discovery](#intake-and-discovery): [import](#qeh-import) · [cases list](#qeh-cases-list) · [cases validate](#qeh-cases-validate) · [auth login](#qeh-auth-login) · [discover](#qeh-discover) · [stop](#qeh-stop) · [rules list](#qeh-rules-list) · [rules set](#qeh-rules-set)
+- [Authoring tests](#authoring-tests): [plan](#qeh-plan) · [render](#qeh-render) · [gate compile](#qeh-gate-compile) · [gate static](#qeh-gate-static) · [gate stability](#qeh-gate-stability) · [gate isolation](#qeh-gate-isolation) · [gate review](#qeh-gate-review) · [gate all](#qeh-gate-all) · [review](#qeh-review)
+- [Running tests](#running-tests): [run](#qeh-run)
+- [Scopes](#scopes): [audit](#qeh-audit) · [a11y-accept](#qeh-a11y-accept)
+- [Results and data](#results-and-data): [results list](#qeh-results-list) · [results diff](#qeh-results-diff) · [results merge](#qeh-results-merge) · [results prune](#qeh-results-prune) · [data seed](#qeh-data-seed) · [data sweep](#qeh-data-sweep) · [data catalog](#qeh-data-catalog)
+- [Maintenance](#maintenance): [triage](#qeh-triage) · [triage-file](#qeh-triage-file) · [heal bundle](#qeh-heal-bundle) · [heal check](#qeh-heal-check) · [heal pr](#qeh-heal-pr) · [sync testrail](#qeh-sync-testrail)
+- [Safety](#safety): [guard scan](#qeh-guard-scan) · [guard target](#qeh-guard-target)
+- [CI](#ci): [ci generate](#qeh-ci-generate) · [ci validate](#qeh-ci-validate)
+- [Agents and MCP](#agents-and-mcp): [agents build](#qeh-agents-build) · [mcp](#qeh-mcp)
+- [Lessons](#lessons): [lessons add](#qeh-lessons-add) · [lessons list](#qeh-lessons-list)
+<!-- /toc -->
 
 ## Result envelope and logging
 

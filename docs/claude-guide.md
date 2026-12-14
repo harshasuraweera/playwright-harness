@@ -1,6 +1,22 @@
 # Using the harness with Claude
 
+<!-- nav -->
+[README](../README.md) · [User guide](user-guide.md) · **Using with Claude** · [Command reference](commands.md) · [Requirements](requirements-specification.md) · [Changelog](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md)
+<!-- /nav -->
+
 Claude is the intelligence of the harness. You describe what you want in plain language; Claude picks the right `qeh` commands, runs them, reads their results and does the work that needs judgement. What it produces is deterministic: Playwright tests, canonical case files and configuration that run in CI without any AI. This guide covers setup, how to talk to it, and where you stay in control.
+
+<!-- toc -->
+## Contents
+
+- [How the pieces fit](#how-the-pieces-fit)
+- [Setup in Claude Code (recommended)](#setup-in-claude-code-recommended)
+- [Setup in Claude Desktop](#setup-in-claude-desktop)
+- [Talking to it](#talking-to-it)
+- [Where you stay in control](#where-you-stay-in-control)
+- [What runs in CI](#what-runs-in-ci)
+- [Troubleshooting](#troubleshooting)
+<!-- /toc -->
 
 ## How the pieces fit
 
