@@ -1149,3 +1149,48 @@ Example:
 ```json
 { "mcpServers": { "qeh": { "command": "npx", "args": ["qeh", "mcp"] } } }
 ```
+
+## Lessons
+
+Lessons are corrections the team gives the agents in chat ("use the data-testid locators on checkout", "never run audits on Fridays"), kept in `lessons.md` at the workspace root. A session-start hook shows them to Claude, and every composed qe-* agent runs `lessons list --agent <name>` before acting. Lessons override an agent's own approach but never the golden rules in `CLAUDE.md`. Agents cannot edit `lessons.md` directly (a hook blocks it); they append only through `lessons add`. People can edit or remove entries by hand.
+
+### qeh lessons add
+
+What it does: Appends one lesson to `lessons.md` as `- [L-<n>] <date> (<scope>): <text>`, creating the file with a header if needed. Whitespace is collapsed; IDs increase from the highest existing one.
+
+When to use it: When a person corrects how an agent works or asks it to remember something. In Claude Code, `/qe-learn` does this from the last correction in the conversation.
+
+Prerequisites: A workspace.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `<text...>` | required | The lesson, in the person's words |
+| `--scope <agents>` | `all` | Agent name(s) the lesson applies to, comma separated, or `all` |
+
+Output: `data` is the lesson `{ id, date, scope, text }` and `artifacts` is `lessons.md`. Fails on empty text; warns, without writing, when the same text (ignoring case) is already recorded, and returns the existing lesson.
+
+Example:
+
+```sh
+npx qeh lessons add "Use getByTestId for the checkout form; its labels change per locale" --scope qe-generator,qe-healer
+```
+
+### qeh lessons list
+
+What it does: Lists the recorded lessons. It changes nothing.
+
+When to use it: To review what the team has taught the agents; agents run it with `--agent` before acting.
+
+Prerequisites: A workspace.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--agent <name>` | all lessons | Only lessons scoped to `all` or to this agent |
+
+Output: without `--json`, one line per lesson (ID, date, scope, text) and `data` `{ count }`; with `--json`, `data` is the array of lessons. Always `ok`.
+
+Example:
+
+```sh
+npx qeh --json lessons list --agent qe-healer
+```

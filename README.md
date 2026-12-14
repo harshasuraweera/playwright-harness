@@ -40,7 +40,7 @@ To update a workspace after pulling a newer harness: re-run `npm run pack:local`
 
 Then open the workspace in Claude Code and ask in plain language, for example "learn how the shop works as a customer" or "run the smoke tests". Claude picks and runs the harness commands; the tests it produces are plain Playwright and run in CI without AI. See [docs/claude-guide.md](docs/claude-guide.md).
 
-`qeh init` pins the current Playwright, installs Chromium, writes the workspace layout, builds the version-matched knowledge base and installs the agents, skills and slash commands for Claude Code. Open the workspace in Claude Code and use `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-generate`, `/qe-run`, `/qe-audit`, `/qe-triage` or `/qe-heal`.
+`qeh init` pins the current Playwright, installs Chromium, writes the workspace layout, builds the version-matched knowledge base and installs the agents, skills and slash commands for Claude Code. Open the workspace in Claude Code and use `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-generate`, `/qe-run`, `/qe-audit`, `/qe-triage` or `/qe-heal`; `/qe-learn` records a correction so every session and agent reuses it.
 
 ## How it works
 
@@ -77,6 +77,7 @@ Canonical cases (`apps/<app>/cases/**/*.case.yaml`) are the source of truth. Tes
 | `guard scan/target` | Secret scan; allowlist and environment-class check | Pre-commit; before new targets |
 | `ci generate/validate` | Write and validate pipelines | CI setup and changes |
 | `agents build`, `mcp` | Compose qe-* agents; serve tools over MCP | After model-policy changes; started by Claude Code |
+| `lessons add/list` | Record and list the team's corrections to the agents (`lessons.md`) | When you correct an agent; `/qe-learn` in Claude Code |
 
 Every command takes `--json` for structured output and writes one redacted line to `.qeh/logs/`. See [docs/commands.md](docs/commands.md) for the full reference: prerequisites, options, outputs and examples for each command.
 

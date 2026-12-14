@@ -416,7 +416,9 @@ Global: `qeh [--json] <command>`. `--version` prints the harness version. Comman
 | `upgrade` | Move the workspace to the installed harness version | `--dry-run` |
 | `agents build` | Compose the qe-* agents and apply the model policy | |
 | `stop` | Kill switch: running discovery stops at the next step | |
-| `mcp` | Serve `kb_search`, `kb_status` and `gate_compile` over MCP stdio (configured in `.mcp.json`) | |
+| `mcp` | Serve every `qeh` command as an MCP tool, plus `kb_search`, `kb_status` and `gate_compile`, over stdio (configured in `.mcp.json`) | `--workspace <dir>` |
+| `lessons add <text...>` | Record a correction the team gave the agents in `lessons.md` | `--scope <agents>` (default `all`) |
+| `lessons list` | List recorded lessons | `--agent <name>` |
 
 ### Safety
 
@@ -512,8 +514,9 @@ Global: `qeh [--json] <command>`. `--version` prints the harness version. Comman
 | `/qe-audit` | Run the audit scopes and explain the findings | `qe-auditor` |
 | `/qe-triage` | Triage failures and prepare defect reports | `qe-triager` |
 | `/qe-heal` | Heal broken tests within the healing rules | `qe-healer` |
+| `/qe-learn` | Record the last correction you gave as a lesson every session and agent reuses | any |
 
-Other agents: `qe-librarian` maintains the knowledge base, and `qe-ci-engineer` generates and fixes pipelines. Skills under `.claude/skills/` (21 of them, for example `playwright-conventions`, `gherkin-authoring`, `healing-rules`, `load-testing-k6`) give agents the conventions they follow. Hooks block navigation off the allowlist, scan edits for secrets, and log every tool call.
+Other agents: `qe-librarian` maintains the knowledge base, and `qe-ci-engineer` generates and fixes pipelines. Skills under `.claude/skills/` (21 of them, for example `playwright-conventions`, `gherkin-authoring`, `healing-rules`, `load-testing-k6`) give agents the conventions they follow. Hooks show the team's lessons at session start, block edits to harness files (`.claude/`, `CLAUDE.md`, `lessons.md`, `qe.config.ts`, `knowledge/`), block navigation off the allowlist, scan edits for secrets, and log every tool call.
 
 ---
 

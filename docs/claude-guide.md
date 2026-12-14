@@ -64,8 +64,11 @@ You do not need command names. Some examples, and what Claude does with them:
 | "Fix the checkout test" | `heal bundle`, repairs within the healing rules (no weakened assertions), `heal check`, then asks before `heal pr` |
 | "Do an accessibility and security check" | `audit --scopes accessibility security`, explains the findings |
 | "Set up GitHub Actions" | `ci generate`, `ci validate`, and explains the pipeline |
+| "Don't use XPath on the checkout page, remember that" | `lessons add`, and confirms the lesson ID |
 
-Slash commands are shortcuts for whole workflows: `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-generate`, `/qe-run`, `/qe-audit`, `/qe-triage`, `/qe-heal`.
+Slash commands are shortcuts for whole workflows: `/qe-init`, `/qe-import`, `/qe-discover`, `/qe-plan`, `/qe-generate`, `/qe-run`, `/qe-audit`, `/qe-triage`, `/qe-heal`, and `/qe-learn` to record your last correction.
+
+Corrections you give are kept as lessons in `lessons.md`. Claude sees them at the start of every session and each qe-* agent reads the ones scoped to it, so you do not repeat yourself. Claude cannot change its own agents, skills, `CLAUDE.md` or `lessons.md` directly; hooks block that, and it proposes such changes to you instead. Review lessons with `npx qeh lessons list` and edit `lessons.md` by hand to change or remove one.
 
 ## Where you stay in control
 
