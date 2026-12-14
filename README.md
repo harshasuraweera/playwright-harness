@@ -9,7 +9,7 @@ The [user guide](docs/user-guide.md) walks through the whole workflow end to end
 The harness is installed from a local clone; it is not published to the npm registry. Build it once, then create workspaces from any empty folder.
 
 ```sh
-git clone https://github.com/harshasuraweera/pw-harness.git && cd pw-harness
+git clone https://github.com/harshasuraweera/playwright-harness.git && cd playwright-harness
 npm install                      # builds dist/ through the prepare script
 ```
 

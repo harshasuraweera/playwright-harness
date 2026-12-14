@@ -31,8 +31,8 @@ Everything Claude does in a workspace goes through the same `qeh` commands you c
 Prerequisites: Node.js 22.18 or later (24 recommended), Git, and Claude Code if you want the agents. Optional tools by scope: Docker, Rancher Desktop or nerdctl (for ZAP and k6 in containers), a local `k6` binary, and `gh`, `glab` or Jenkins CLI for tracker sync and CI validation.
 
 ```sh
-git clone https://github.com/harshasuraweera/pw-harness.git
-cd pw-harness
+git clone https://github.com/harshasuraweera/playwright-harness.git
+cd playwright-harness
 npm install          # the prepare script builds dist/
 node dist/cli.js --version
 ```
@@ -42,7 +42,7 @@ The CLI is `dist/cli.js`. Once a workspace exists, it depends on `@qeh/core` and
 ## 2. Create a workspace
 
 ```sh
-node /path/to/pw-harness/dist/cli.js init ~/qe/shop-qe --app shop --url https://staging.shop.example/ --env staging --env-class non-prod
+node /path/to/playwright-harness/dist/cli.js init ~/qe/shop-qe --app shop --url https://staging.shop.example/ --env staging --env-class non-prod
 cd ~/qe/shop-qe
 npx qeh doctor
 ```

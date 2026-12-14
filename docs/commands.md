@@ -69,7 +69,7 @@ Output: `data.workspace` (the folder) and, when the knowledge base was built, `d
 Example:
 
 ```sh
-node /path/to/pw-harness/dist/cli.js init ~/qe/shop-qe --app shop --url https://staging.shop.example/ --env staging
+node /path/to/playwright-harness/dist/cli.js init ~/qe/shop-qe --app shop --url https://staging.shop.example/ --env staging
 ```
 
 ### qeh app add
