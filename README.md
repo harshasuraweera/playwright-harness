@@ -1,5 +1,7 @@
 # AI QE Harness (`@harshasuraweera/playwright-harness`) 1.0
 
+[![npm](https://img.shields.io/npm/v/@harshasuraweera/playwright-harness)](https://www.npmjs.com/package/@harshasuraweera/playwright-harness) [![CI](https://github.com/harshasuraweera/playwright-harness/actions/workflows/harness.yml/badge.svg?branch=main)](https://github.com/harshasuraweera/playwright-harness/actions/workflows/harness.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 A drop-in workspace that lets Claude act as a full-stack quality engineer on top of deterministic Playwright tests. Install it into an empty folder, point it at an application, and it imports or discovers what to test, generates tests in Playwright or Gherkin style, runs functional, API, performance, load, accessibility, compatibility, visual and security scopes, heals and triages failures, and publishes results through CI. No LLM sits in the test execution path; people approve every point where AI inference can be wrong.
 
 The [user guide](docs/user-guide.md) walks through the whole workflow end to end and documents every command, configuration key and file format. Every document is listed under [Documentation](#documentation); [`demo/`](demo/) is a working workspace for the TodoMVC reference app, run by this repository's CI.
